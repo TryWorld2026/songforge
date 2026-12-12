@@ -1,0 +1,26 @@
+name: 功能建议 / Feature request
+description: 想让 songforge 多做点什么
+title: "[feat] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决什么问题 / What problem
+      description: 你现在卡在哪一步，为什么现有做法不够
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议的做法 / Proposed approach
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 备选方案 / Alternatives
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: 范围 / Scope
+      options:
+        - label: 这个改动在 skill + CLI 范围内，不涉及上游引擎 / Within the skill + CLI scope, no upstream engine change

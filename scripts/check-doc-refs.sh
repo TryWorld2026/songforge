@@ -6,7 +6,7 @@
 
 set -eu
 
-DOCS="README.md README.en.md SKILL.md"
+DOCS="README.md README.en.md CONTRIBUTING.md CHANGELOG.md SKILL.md"
 for f in references/*.md; do
   if [ -f "$f" ]; then DOCS="$DOCS $f"; fi
 done
@@ -18,7 +18,7 @@ report() {
 }
 
 # shellcheck disable=SC2086
-for ref in $(grep -ohE 'scripts/[A-Za-z0-9._-]+\.(ps1|sh|py)' $DOCS 2>/dev/null | sort -u || true); do
+for ref in $(grep -ohE '(scripts|tests)/[A-Za-z0-9._-]+\.(ps1|sh|py)' $DOCS 2>/dev/null | sort -u || true); do
   if [ -f "$ref" ]; then
     echo "ok  $ref"
   else
@@ -27,7 +27,7 @@ for ref in $(grep -ohE 'scripts/[A-Za-z0-9._-]+\.(ps1|sh|py)' $DOCS 2>/dev/null 
 done
 
 # shellcheck disable=SC2086
-for ref in $(grep -ohE 'scripts/[A-Za-z0-9._-]+\.\*' $DOCS 2>/dev/null | sort -u || true); do
+for ref in $(grep -ohE '(scripts|tests)/[A-Za-z0-9._-]+\.\*' $DOCS 2>/dev/null | sort -u || true); do
   # shellcheck disable=SC2086
   if ls $ref >/dev/null 2>&1; then
     echo "ok  $ref"
