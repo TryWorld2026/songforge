@@ -12,7 +12,6 @@
 | `FileNotFoundError: [WinError 3] ... .tmp` | vLLM 编译缓存路径超 MAX_PATH | 把 `VLLM_CACHE_ROOT` 设成短路径（`D:\amc`），见 deploy-windows.md 第 6 节 |
 | 服务 `readiness=failed`，`lm.log` 出现 `AOTAutograd cache unable to serialize ... WinError 3` 或路径指向 `\.cache\vllm` | 当前进程没拿到 `VLLM_CACHE_ROOT`（新终端/agent shell 不会继承 User 变量） | 在同一条命令里显式设置 `VLLM_CACHE_ROOT` / `TORCHINDUCTOR_CACHE_DIR` / `TRITON_CACHE_DIR`，再 `acemusic service start --staged` |
 | `acemusic run` 长时间无输出，`acemusic ps` 是 `running:false`，进程里多一个 `uv sync` 在 `%LOCALAPPDATA%\acemusic` | 客户端没拿到 `ACEMUSIC_RUNTIME_DIR`，在默认目录重装 runtime | 结束那个 `uv` 进程；带上 `ACEMUSIC_RUNTIME_DIR` 重跑 |
-| 服务 Ready，但生成的文件不在 `out` 目录，跑到了 `%USERPROFILE%\.local\share\acemusic\outputs` | settings.json 只有 `audio` 没有 `out`，引擎退回默认输出目录 | 补 `"out": "<输出目录>"`（无 BOM 写入），重启服务 |
 | `CUDA out of memory` 在 Audio decoder | 音频模型预算不够 | `--staged` + `ACEMUSIC_AUDIO_VRAM_GIB=6.5` |
 | `CUDA out of memory` 在 LM | 精度太高或显存被占 | 换 `--precision int8`；关掉别的吃显存程序；8 GB 必须 staged |
 | setup 卡在 `Downloading torch (1.9GiB)` 很久 | PyTorch CDN 国内限速 | `scripts/torch-mirror.ps1` |
