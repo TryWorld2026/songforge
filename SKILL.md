@@ -133,10 +133,23 @@ acemusic run "warm mandarin indie pop, soft female vocal, fingerpicked guitar, 9
 
 ## 阶段 4 · 交付
 
-1. 转一份 mp3 方便试听：`ffmpeg -i out.flac -b:a 160k out.mp3`（没有 ffmpeg 就交 flac）
-2. 需要网页试听就做一个本地播放页（波形 + 播放器），比丢一个文件路径有用
-3. 告诉用户：文件位置、时长、BPM/调性（`acemusic show ID --json` 里有）、以及怎么改
-4. 想改局部用 `acemusic retake ID --at 秒数`，不要整首重来
+**默认交两份：flac 母版 + mp3 分享版。**
+
+```sh
+# 1. 生成时直接存无损母版
+acemusic run "..." --duration 120 -o track.flac
+
+# 2. 导出 320k mp3 并打标签（别人播放器里显示歌名，不是文件名）
+ffmpeg -i track.flac -c:a libmp3lame -b:a 320k -id3v2_version 3 \
+  -metadata title="歌名" -metadata artist="作者" -metadata comment="ACE Music V1 Flash" \
+  track.mp3
+```
+
+- 3 分钟的 320k mp3 约 7 MB，微信/邮件/网盘都能发
+- 没有 ffmpeg 时：直接 `acemusic run ... -o track.mp3`，或 `acemusic export <id> -o track.mp3`（从曲库导，不重新生成）
+- 需要网页试听就做一个本地播放页（波形 + 播放器），嵌 mp3 而不是 flac
+- 告诉用户：文件位置、时长、BPM/调性（`acemusic show ID --json` 里有）、以及怎么改
+- 想改局部用 `acemusic retake ID --at 秒数`，不要整首重来
 
 ---
 

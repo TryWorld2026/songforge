@@ -93,6 +93,25 @@ acemusic retake <song-id> --at 60    # 保留前 60 秒，重写后面
 
 比整首重来省时间，也更容易保住满意的部分。
 
+## 输出格式
+
+`--format` 支持 `flac` / `mp3` / `wav`，默认跟随 `-o` 的扩展名，否则 flac。
+
+| 用途 | 格式 | 说明 |
+|---|---|---|
+| 母版 / 存档 / 以后还要转码 | flac | 无损，48 kHz 立体声 |
+| 发给别人听、微信/邮件 | mp3 320k | 3 分钟约 7 MB，听感几乎无差 |
+| 二次编辑 / 导入 DAW | wav | 未压缩，体积最大 |
+
+推荐流程：**先生成 flac，再从 flac 转 mp3**，这样母版和分享版都有，且转码码率自己说了算。直接生成 mp3 会少一次转码，但没有无损备份。
+
+打标签（别人播放器里显示歌名而不是文件名）：
+
+```sh
+ffmpeg -i track.flac -c:a libmp3lame -b:a 320k -id3v2_version 3 \
+  -metadata title="歌名" -metadata artist="作者" track.mp3
+```
+
 ## 200 个内置示例
 
 ```sh
