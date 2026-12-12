@@ -34,6 +34,18 @@ jobs:
           echo "--- 以下为提示级，不阻断 ---"
           shellcheck --severity=warning scripts/*.sh || true
 
+      - name: 文档引用的脚本必须存在
+        run: sh scripts/check-doc-refs.sh
+
+  python:
+    name: python scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: 语法检查
+        run: python3 -m py_compile scripts/batch.py
+
   powershell:
     name: powershell scripts
     runs-on: ubuntu-latest
