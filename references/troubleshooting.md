@@ -27,6 +27,7 @@
 | 歌结束得比要求早 | 模型自己决定收尾 | 正常；用 `retake --at` 补，或加 "full structure, no early fade" |
 | JSONDecodeError: Unexpected UTF-8 BOM | settings.json 被带 BOM 写入（PowerShell 5.1 的 -Encoding utf8 默认加 BOM），Python 端按 utf-8 读 | 用无 BOM 重写：[IO.File]::WriteAllText($p, $json, (New-Object Text.UTF8Encoding($false))) |
 | 改了 uv.lock 又被还原 | acemusic setup 每次都会重建项目并覆盖 lock | 补丁后直接跑 uv sync --frozen，装完再跑 setup 只做验证 |
+| 卸载/迁移时目录删不掉，报"系统找不到指定的路径" | vllm 的部分配置文件名超 260 字符，超过 MAX_PATH | 用 robocopy 镜像空目录再删：robocopy 空目录 目标目录 /MIR /R:0 /W:0，然后删掉目标 |
 
 ## 排查顺序
 
