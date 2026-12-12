@@ -41,6 +41,30 @@ function Test-Speed([string]$Url) {
     return [math]::Round($v / 1MB, 2)
 }
 
+function Install-OwnRelease {
+    # 装 songforge 自己的发布包；没有发布包时返回 $false，交给上游回退。
+    $base = if ($env:SONGFORGE_RELEASE_BASE_URL) { $env:SONGFORGE_RELEASE_BASE_URL } else { 'https://github.com/TryWorld2026/songforge/releases/latest/download' }
+    $asset = 'songforge-windows-x86_64.zip'
+    $dl = Join-Path $InstallDir 'dl'
+    $zip = Join-Path $dl $asset
+    $sha = Join-Path $dl "$asset.sha256"
+    & curl.exe -fsSL --retry 3 -o $zip "$base/$asset" 2>$null
+    $gotZip = $LASTEXITCODE
+    & curl.exe -fsSL --retry 3 -o $sha "$base/$asset.sha256" 2>$null
+    $gotSha = $LASTEXITCODE
+    if ($gotZip -ne 0 -or $gotSha -ne 0) { return $false }
+    $expect = ((Get-Content $sha -TotalCount 1) -split '\s+')[0].ToUpper()
+    $actual = (Get-FileHash $zip -Algorithm SHA256).Hash
+    if ($expect -ne $actual) { throw "songforge release checksum mismatch: $expect vs $actual" }
+    $stage = Join-Path $dl 'songforge-release'
+    Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
+    Expand-Archive -Force $zip -DestinationPath $stage
+    $built = Join-Path $stage 'songforge.exe'
+    if (-not (Test-Path $built)) { return $false }
+    Copy-Item $built $exe -Force
+    return $true
+}
+
 Step "计划"
 Info "安装目录 $InstallDir"
 Info "模型目录 $models"
@@ -54,11 +78,13 @@ New-Item -ItemType Directory -Force -Path (Join-Path $InstallDir 'bin'), (Join-P
 if (Test-Path $exe) {
     Info "已存在：$(& $exe --version)"
 } else {
-    # Prefer this fork's build; fall back to the upstream release renamed to songforge.
+    # 本地 fork 构建 > songforge 自己的发布包 > 上游发布包改名。
     $localFork = if ($ForkBinary) { $ForkBinary } else { Join-Path $PSScriptRoot '..\vendor\ace-music\target\release\songforge.exe' }
     if ($localFork -and (Test-Path $localFork)) {
         Copy-Item $localFork $exe -Force
         Info "已安装 fork 构建 $(& $exe --version)"
+    } elseif (Install-OwnRelease) {
+        Info "已安装 songforge 发布构建 $(& $exe --version)"
     } else {
         $dl = Join-Path $InstallDir 'dl'
         $zip = Join-Path $dl 'acemusic.zip'
@@ -72,7 +98,7 @@ if (Test-Path $exe) {
         Expand-Archive -Force $zip -DestinationPath (Join-Path $InstallDir 'bin')
         $upstream = Join-Path $InstallDir 'bin\acemusic.exe'
         if ((Test-Path $upstream) -and -not (Test-Path $exe)) { Copy-Item $upstream $exe -Force }
-        Info "已安装上游引擎构建（未找到 vendor 构建，显示名仍是 ACE Music）：$(& $exe --version)"
+        Info "已安装上游引擎构建（没有 songforge 发布包，显示名仍是 ACE Music）：$(& $exe --version)"
     }
 }
 
