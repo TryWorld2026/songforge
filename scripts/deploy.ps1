@@ -15,7 +15,8 @@ param(
     [switch]$SkipVerify
 )
 
-$ErrorActionPreference = 'Stop'
+# 原生程序（uv / acemusic）会往 stderr 写进度，Stop 会把它当致命错误
+$ErrorActionPreference = 'Continue'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 $ProgressPreference = 'SilentlyContinue'
 
@@ -23,15 +24,17 @@ $exe     = Join-Path $InstallDir 'bin\acemusic.exe'
 $models  = Join-Path $InstallDir 'models'
 $runtime = Join-Path $InstallDir 'runtime'
 $outputs = Join-Path $InstallDir 'outputs'
-$wheels  = Join-Path $InstallDir 'wheels'
 $drive   = (Split-Path -Qualifier $InstallDir).TrimEnd(':')
-$shortCache = "${drive}:\amc"
+$shortCache = $drive + ':\amc'
 
 function Step($msg) { Write-Host ''; Write-Host "== $msg" -ForegroundColor Cyan }
 function Info($msg) { Write-Host "   $msg" }
 
 function Test-Speed([string]$Url) {
-    $o = & curl.exe -sSL -o NUL -w "%{speed_download}" --max-time 10 -r 0-50000000 --noproxy "*" $Url 2>$null
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $o = & curl.exe -sL -o NUL -w "%{speed_download}" --max-time 10 -r 0-50000000 --noproxy "*" $Url 2>$null
+    $ErrorActionPreference = $prev
     $v = 0.0
     if ($o) { [void][double]::TryParse(($o -join ''), [ref]$v) }
     return [math]::Round($v / 1MB, 2)
@@ -76,8 +79,9 @@ $env:TORCHINDUCTOR_CACHE_DIR = "$shortCache\inductor"
 $env:TRITON_CACHE_DIR = "$shortCache\triton"
 $env:NO_PROXY = '*'
 $userPath = [Environment]::GetEnvironmentVariable('PATH', 'User')
-if ($userPath -notlike "*$(Join-Path $InstallDir 'bin')*") {
-    [Environment]::SetEnvironmentVariable('PATH', (Join-Path $InstallDir 'bin') + ';' + $userPath, 'User')
+$binDir = Join-Path $InstallDir 'bin'
+if ($userPath -notlike "*$binDir*") {
+    [Environment]::SetEnvironmentVariable('PATH', $binDir + ';' + $userPath, 'User')
     Info "已加入 PATH"
 }
 Info "ACEMUSIC_RUNTIME_DIR=$runtime"
@@ -94,7 +98,7 @@ if (-not $SkipModels) {
     }
     Info "使用 $Source"
     & $exe download --source $Source --models $models
-    if ($LASTEXITCODE -ne 0) { throw "模型下载失败，重跑本脚本会断点续传" }
+    if ($LASTEXITCODE -ne 0) { throw "模型下载失败（exit $LASTEXITCODE），重跑本脚本会断点续传" }
 } else {
     Step "3/6 跳过模型下载"
 }
@@ -103,15 +107,15 @@ if (-not $SkipModels) {
 if (-not $SkipSetup) {
     Step "4/6 安装 Python 环境"
     $mirrors = [ordered]@{
-        sdu     = 'https://mirrors.sdu.edu.cn/pypi/simple'
-        tencent = 'https://mirrors.cloud.tencent.com/pypi/simple'
-        nju     = 'https://mirror.nju.edu.cn/pypi/web/simple'
+        sdu     = @{ index = 'https://mirrors.sdu.edu.cn/pypi/simple'; probe = 'https://mirrors.sdu.edu.cn/pypi/packages/a6/47/c7843d69d6de8938c1cbb1eba426b1d48ddf375f101473d3e31a5fc52b74/torch-2.9.1-cp313-cp313-win_amd64.whl' }
+        tencent = @{ index = 'https://mirrors.cloud.tencent.com/pypi/simple'; probe = 'https://mirrors.cloud.tencent.com/pypi/packages/a6/47/c7843d69d6de8938c1cbb1eba426b1d48ddf375f101473d3e31a5fc52b74/torch-2.9.1-cp313-cp313-win_amd64.whl' }
+        nju     = @{ index = 'https://mirror.nju.edu.cn/pypi/web/simple'; probe = 'https://mirror.nju.edu.cn/pypi/web/packages/a6/47/c7843d69d6de8938c1cbb1eba426b1d48ddf375f101473d3e31a5fc52b74/torch-2.9.1-cp313-cp313-win_amd64.whl' }
     }
     $best = $null; $bestSpeed = 0.5
     foreach ($k in $mirrors.Keys) {
-        $s = Test-Speed ($mirrors[$k] + '/pip/')
+        $s = Test-Speed $mirrors[$k].probe
         Info "镜像 $k $s MB/s"
-        if ($s -gt $bestSpeed) { $bestSpeed = $s; $best = $mirrors[$k] }
+        if ($s -gt $bestSpeed) { $bestSpeed = $s; $best = $mirrors[$k].index }
     }
     if ($best) {
         $env:UV_DEFAULT_INDEX = $best
@@ -128,9 +132,28 @@ if (-not $SkipSetup) {
         Get-Process uv -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
         Start-Sleep -Seconds 3
         Remove-Item (Join-Path $runtime 'setup.lock') -Force -ErrorAction SilentlyContinue
+
         & powershell -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'torch-mirror.ps1') -InstallDir $InstallDir
+
+        # acemusic setup 会重建项目并覆盖 uv.lock，所以补丁后必须直接跑 uv sync
+        $proj = Get-ChildItem $runtime -Directory | Where-Object { $_.Name -match '^[0-9a-f]{64}$' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+        $uvExe = Join-Path $runtime 'tools\uv.exe'
+        $pyExe = $null
+        $pyRoot = Join-Path $runtime 'python'
+        if (Test-Path $pyRoot) {
+            $found = Get-ChildItem $pyRoot -Recurse -Filter python.exe | Select-Object -First 1
+            if ($found) { $pyExe = $found.FullName }
+        }
+        if ($proj -and (Test-Path $uvExe) -and $pyExe) {
+            $env:UV_PROJECT_ENVIRONMENT = Join-Path $proj.FullName 'venv'
+            Push-Location (Join-Path $proj.FullName 'project')
+            & $uvExe sync --python $pyExe --no-dev --no-editable --frozen --extra vllm
+            $syncCode = $LASTEXITCODE
+            Pop-Location
+            if ($syncCode -ne 0) { throw "uv sync 失败（exit $syncCode），看 references/troubleshooting.md" }
+        }
         & $exe setup
-        if ($LASTEXITCODE -ne 0) { throw "setup 仍然失败，看 references/troubleshooting.md" }
+        if ($LASTEXITCODE -ne 0) { throw "setup 验证失败（exit $LASTEXITCODE），看 references/troubleshooting.md" }
     } elseif ($proc.ExitCode -ne 0) {
         throw "setup 失败（exit $($proc.ExitCode)），看 references/troubleshooting.md"
     }
@@ -163,7 +186,9 @@ if ($vram -lt 9.5) {
 } else {
     Info "显存 $([math]::Round($vram,1)) GB -> 自动配置"
 }
-$cfg | ConvertTo-Json -Depth 6 | Set-Content $cfgPath -Encoding utf8
+# 必须无 BOM：Python 端用 utf-8 读，带 BOM 会 JSONDecodeError
+$json = $cfg | ConvertTo-Json -Depth 6
+[System.IO.File]::WriteAllText($cfgPath, $json, (New-Object System.Text.UTF8Encoding($false)))
 Info "写入 $cfgPath"
 
 # ---------- 6. 验证 ----------

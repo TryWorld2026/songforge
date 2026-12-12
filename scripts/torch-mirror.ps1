@@ -31,25 +31,25 @@ if (-not $project) {
 
 $lock = Join-Path $project.FullName 'uv.lock'
 if (-not (Test-Path $lock)) { $lock = Join-Path $project.FullName 'project\uv.lock' }
-if (-not (Test-Path $lock)) { throw "找不到 uv.lock（已查 $($project.FullName) 和其下的 project\）" }
+if (-not (Test-Path $lock)) { throw "找不到 uv.lock（已查项目目录及其下的 project\）" }
 
 $backup = "$lock.orig"
 if (-not (Test-Path $backup)) { Copy-Item $lock $backup; Write-Host "已备份 lock -> $backup" }
 
 $text = Get-Content $lock -Raw
 $pattern = 'https://download-r2\.pytorch\.org/whl/[^"]+/(torch|torchvision|torchaudio)-([^"/]+)-' + [regex]::Escape($PyTag) + '[^"/]*win_amd64\.whl'
-$matches = [regex]::Matches($text, $pattern) | ForEach-Object { $_.Value } | Select-Object -Unique
+$found = [regex]::Matches($text, $pattern) | ForEach-Object { $_.Value } | Select-Object -Unique
 
-if (-not $matches) {
+if (-not $found) {
     Write-Host "lock 里没有 $PyTag 的 PyTorch 轮子，可能已改过或版本不同。"
     exit 0
 }
 
-Write-Host "找到 $($matches.Count) 个轮子："
-foreach ($url in $matches) { Write-Host "  $url" }
+Write-Host "找到 $($found.Count) 个轮子："
+foreach ($url in $found) { Write-Host "  $url" }
 
 $map = @{}
-foreach ($url in $matches) {
+foreach ($url in $found) {
     $seg = ($url -split '/')[-1]
     $name = [uri]::UnescapeDataString($seg)
     $dest = Join-Path $wheels $name
@@ -67,12 +67,24 @@ foreach ($url in $matches) {
     $map[$url] = 'file:///' + ((Join-Path $wheels $encoded) -replace '\\', '/')
 }
 
-foreach ($url in $map.Keys) {
-    $text = $text.Replace($url, $map[$url])
-}
+foreach ($url in $map.Keys) { $text = $text.Replace($url, $map[$url]) }
 Set-Content -Path $lock -Value $text -NoNewline -Encoding utf8
 
+$venv = Join-Path $project.FullName 'venv'
+$uv = Join-Path $RuntimeDir 'tools\uv.exe'
+$py = $null
+$pyRoot = Join-Path $RuntimeDir 'python'
+if (Test-Path $pyRoot) {
+    $hit = Get-ChildItem $pyRoot -Recurse -Filter python.exe | Select-Object -First 1
+    if ($hit) { $py = $hit.FullName }
+}
+
 Write-Host ''
-Write-Host "lock 已指向本地文件。重跑 setup："
-Write-Host "  `$env:ACEMUSIC_RUNTIME_DIR='$RuntimeDir'"
-Write-Host "  & '$InstallDir\bin\acemusic.exe' setup"
+Write-Host "lock 已指向本地文件。"
+Write-Host ''
+Write-Host "重要：不要再跑 acemusic setup —— 它会重建项目并覆盖 uv.lock。直接跑 uv sync："
+Write-Host "  `$env:UV_PROJECT_ENVIRONMENT='$venv'"
+Write-Host "  cd '$($project.FullName)\project'"
+Write-Host "  & '$uv' sync --python '$py' --no-dev --no-editable --frozen --extra vllm"
+Write-Host ''
+Write-Host "装完再跑一次 acemusic setup 做验证（此时它只会检查并标记 ready）。"

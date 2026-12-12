@@ -25,6 +25,8 @@
 | 人声咬字不清 | 模型能力边界 | 换更短的句子、更简单的词；不要指望歌手级 |
 | 结果和描述不符 | 描述里有矛盾或太抽象 | 去掉形容词堆砌，写具体乐器和制作词 |
 | 歌结束得比要求早 | 模型自己决定收尾 | 正常；用 `retake --at` 补，或加 "full structure, no early fade" |
+| JSONDecodeError: Unexpected UTF-8 BOM | settings.json 被带 BOM 写入（PowerShell 5.1 的 -Encoding utf8 默认加 BOM），Python 端按 utf-8 读 | 用无 BOM 重写：[IO.File]::WriteAllText($p, $json, (New-Object Text.UTF8Encoding($false))) |
+| 改了 uv.lock 又被还原 | acemusic setup 每次都会重建项目并覆盖 lock | 补丁后直接跑 uv sync --frozen，装完再跑 setup 只做验证 |
 
 ## 排查顺序
 
