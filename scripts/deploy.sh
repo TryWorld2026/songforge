@@ -31,6 +31,39 @@ ENV_FILE="$CONFIG_DIR/env.sh"
 
 say() { printf '\n== %s\n' "$1"; }
 
+# 上游 install.sh 不带参数会自己跑 setup 和 download（用它的默认目录），装完还要求
+# ~/.local/bin 在 PATH 里；这里只取程序本身：下包、校验、解出可执行文件。
+install_upstream() {
+  case "$(uname -s)-$(uname -m)" in
+    Darwin-arm64) asset=acemusic-darwin-arm64.tar.gz ;;
+    Linux-x86_64) asset=acemusic-linux-x86_64.tar.gz ;;
+    *)
+      echo "上游没有 $(uname -s) $(uname -m) 的预编译程序；按 README 自己编译 fork" >&2
+      return 1
+      ;;
+  esac
+  base=https://github.com/ACE-Music/ACE-Music-V1-Flash/releases/latest/download
+  work=$(mktemp -d)
+  for file in "$asset" "$asset.sha256"; do
+    curl -fsSL --retry 3 -o "$work/$file" "$base/$file"
+  done
+  expected=$(awk 'NR == 1 { print $1 }' "$work/$asset.sha256")
+  if command -v sha256sum >/dev/null 2>&1; then
+    actual=$(sha256sum "$work/$asset" | awk '{print $1}')
+  else
+    actual=$(shasum -a 256 "$work/$asset" | awk '{print $1}')
+  fi
+  if [ "$expected" != "$actual" ]; then
+    rm -rf "$work"
+    echo "上游包校验失败：$expected vs $actual" >&2
+    return 1
+  fi
+  mkdir -p "$(dirname "$BIN")"
+  tar -xzOf "$work/$asset" acemusic > "$BIN"
+  chmod 755 "$BIN"
+  rm -rf "$work"
+}
+
 # 新开的终端必须也能拿到 ACEMUSIC_RUNTIME_DIR，否则 songforge run 会在默认目录重装一套 runtime。
 persist_env() {
   mkdir -p "$CONFIG_DIR"
@@ -130,13 +163,8 @@ else
     cp "$FORK" "$BIN"
     echo "已安装 fork 构建: $("$BIN" --version)"
   else
-    curl -fsSL https://github.com/ACE-Music/ACE-Music-V1-Flash/releases/latest/download/install.sh | sh
-    SRC="$(command -v acemusic || true)"
-    if [ -n "$SRC" ]; then
-      mkdir -p "$(dirname "$BIN")"
-      cp "$SRC" "$BIN"
-    fi
-    echo "已安装上游引擎构建（显示名仍是 ACE Music）: $("$BIN" --version)"
+    install_upstream
+    echo "已安装上游引擎构建（显示名仍是 ACE Music，且内嵌网页层）: $("$BIN" --version)"
   fi
 fi
 

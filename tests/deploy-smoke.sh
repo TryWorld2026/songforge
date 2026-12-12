@@ -74,6 +74,7 @@ setup() {
   CASE="$ROOT/$1"
   VRAM="$2"
   PREFIX="$CASE/prefix"
+  BIN="$PREFIX/bin/songforge"
   HOME_DIR="$CASE/home"
   FAKE="$CASE/fakebin"
   LOG="$CASE/calls.log"
@@ -103,9 +104,13 @@ EOF
   fi
 }
 
+RUN_SCRIPT="$SCRIPT"
+
 run_deploy() {
-  env -i HOME="$HOME_DIR" PATH="$FAKE:$PREFIX/bin:$1" \
-    sh "$SCRIPT" --prefix "$PREFIX" --skip-models > "$CASE/out.txt" 2>&1
+  path="$1"
+  shift
+  env -i HOME="$HOME_DIR" PATH="$FAKE:$PREFIX/bin:$path" \
+    sh "$RUN_SCRIPT" --prefix "$PREFIX" --skip-models "$@" > "$CASE/out.txt" 2>&1
 }
 
 # deploy.sh 用 command -v python3 决定走合并还是回退，这里给它一个确定的解释器，
@@ -192,6 +197,62 @@ CFG="$HOME_DIR/.config/acemusic/settings.json"
 jcheck "$CFG" check_updates false; check "原有键保留" $?
 jmissing "$CFG" launch; check "没有谎报写入 launch 块" $?
 grep -q '没有写进' "$CASE/out.txt"; check "输出了没写进去的警告" $?
+
+echo "case 6: 回退安装只取上游程序，不执行 install.sh，也不依赖 PATH"
+setup c6 ""
+rm -f "$PREFIX/bin/songforge"
+mkdir -p "$CASE/scripts" "$CASE/fixture/src"
+cp "$SCRIPT" "$CASE/scripts/deploy.sh"
+RUN_SCRIPT="$CASE/scripts/deploy.sh"
+
+printf '#!/bin/sh\ncase "$1" in\n  -s) echo Linux ;;\n  -m) echo x86_64 ;;\n  *) echo Linux ;;\nesac\n' > "$FAKE/uname"
+chmod +x "$FAKE/uname"
+
+printf '#!/bin/sh\necho "fixture-upstream 9.9.9"\n' > "$CASE/fixture/src/acemusic"
+chmod +x "$CASE/fixture/src/acemusic"
+tar -czf "$CASE/fixture/acemusic-linux-x86_64.tar.gz" -C "$CASE/fixture/src" acemusic
+( cd "$CASE/fixture" && sha256sum acemusic-linux-x86_64.tar.gz > acemusic-linux-x86_64.tar.gz.sha256 )
+
+CURL_LOG="$CASE/curl.log"
+: > "$CURL_LOG"
+cat > "$FAKE/curl" <<EOF
+#!/usr/bin/env sh
+out=""
+url=""
+speed=0
+while [ \$# -gt 0 ]; do
+  case "\$1" in
+    -o) out="\$2"; shift 2 ;;
+    -w) speed=1; shift 2 ;;
+    --max-time|-r|--retry) shift 2 ;;
+    -*) shift ;;
+    *) url="\$1"; shift ;;
+  esac
+done
+printf '%s\n' "\$url" >> "$CURL_LOG"
+if [ "\$speed" = 1 ]; then echo 0; exit 0; fi
+case "\$url" in
+  *.sha256) cp "$CASE/fixture/\$(basename "\$url")" "\$out" ;;
+  *.tar.gz) cp "$CASE/fixture/\$(basename "\$url")" "\$out" ;;
+  *) exit 1 ;;
+esac
+EOF
+chmod +x "$FAKE/curl"
+
+run_deploy /usr/bin:/bin --skip-verify
+
+if [ -x "$BIN" ]; then ok "回退装出了可执行文件"; else bad "回退装出了可执行文件（见 $CASE/out.txt）"; fi
+got=$("$BIN" --version 2>&1 || true)
+if [ "$got" = "fixture-upstream 9.9.9" ]; then
+  ok "装的是包里的程序"
+else
+  bad "装的是包里的程序（实际：$got）"
+fi
+if grep -q 'install.sh' "$CURL_LOG"; then
+  bad "没有请求上游 install.sh"
+else
+  ok "没有请求上游 install.sh"
+fi
 
 echo
 echo "$PASS passed, $FAIL failed"
