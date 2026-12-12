@@ -23,8 +23,13 @@ jobs:
 
       - name: ShellCheck（error 级必须通过）
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y shellcheck
+          # 不依赖 apt：runner 的第三方源可能挂掉
+          if ! command -v shellcheck >/dev/null 2>&1; then
+            echo "shellcheck 未预装，下载静态二进制"
+            curl -fsSL https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz | tar -xJ
+            sudo mv shellcheck-v0.11.0/shellcheck /usr/local/bin/
+          fi
+          shellcheck --version
           shellcheck --severity=error scripts/*.sh
           echo "--- 以下为提示级，不阻断 ---"
           shellcheck --severity=warning scripts/*.sh || true
