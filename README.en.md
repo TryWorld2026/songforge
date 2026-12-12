@@ -108,7 +108,7 @@ vendor/
 
 **Prebuilt songforge binaries exist for Windows x86_64** ([release](https://github.com/TryWorld2026/songforge/releases/latest), verified by sha256), and `deploy.ps1` installs them first. There is no prebuilt build for macOS or Linux, so the scripts fall back to the upstream ACE Music release and rename it to `songforge`: it still reports itself as ACE Music and still embeds the web layer (the skill only uses the CLI and never starts it). To get the CLI-only build, compile it yourself as below.
 
-Verification scope: the Windows release package, the install branch and song generation have been verified, but the whole chain has not been run on a fresh Windows machine; the macOS / Linux deploy scripts have only been exercised by CI stub tests, with no evidence from a real machine.
+Verification scope: the Windows release package, the install branch and song generation have been verified, and the release package has been checked on a clean CI runner (install, checksum, basic commands); the download → service → generation chain has still not been run end to end on a fresh Windows machine. The macOS / Linux deploy scripts have only been exercised by CI stub tests, with no evidence from a real machine.
 
 The modified code lives in the upstream subtree, not in a separate repository:
 

@@ -15,6 +15,8 @@ metadata:
 
 引擎是 [ACE Music](https://acemusic.ai) V1 Flash（Apache-2.0）；模型权重另受 ACE Music v1 Flash Community License 约束，发布包内附许可副本。
 
+英文版：[SKILL.en.md](SKILL.en.md) 与 `references/en/`。skill 加载器读的是本文件，英文版供人和 agent 对照；两者不一致时以中文为准。
+
 ## 铁律
 
 - **先体检再动手。** 没有报告就不下载任何东西。模型 8.5–13 GB，装错了是纯浪费。
@@ -22,7 +24,7 @@ metadata:
 - **不承诺质量。** 这是"编曲完成度"，不是母带完成度；人声能唱但不等于歌手。
 - **模型权重有独立许可证**（ACE Music Community License），商用前让用户自己确认，不要替用户下结论。
 - **装到的是哪个构建，取决于平台。** 本地有 fork 构建时优先用它；否则 Windows 装 songforge 自己的发布包（v0.2.3 起，校验 sha256），macOS / Linux 回落上游 ACE Music 发布包并改名——显示名仍是 ACE Music，且内嵌网页层。交付时按 `songforge --version` 的实际输出说。
-- **按验证范围说话。** Windows 的发布包、安装分支和出歌验证过，但没在全新的 Windows 机器上跑过整条链路；macOS / Linux 的部署脚本只有 CI 桩测试，没有真机证据。用户问"能不能跑"时按这个范围答，不要说成三平台都验证过。
+- **按验证范围说话。** Windows 的发布包、安装分支和出歌验证过，其中发布包还在干净的 CI runner 上验证了安装、校验和与基本命令；但下模型 → 起服务 → 出歌这条链路没有在全新的 Windows 机器上跑过一遍。macOS / Linux 的部署脚本只有 CI 桩测试，没有真机证据。用户问"能不能跑"时按这个范围答，不要说成三平台都验证过。
 
 ## 四个阶段
 
@@ -216,3 +218,5 @@ ffmpeg -i track.flac -c:a libmp3lame -b:a 320k -id3v2_version 3 \
 | `references/network.md` | 镜像选择、测速、PyTorch 轮子、代理 |
 | `references/prompting.md` | 提示词写法、段落标签、参数覆盖 |
 | `references/troubleshooting.md` | 错误 → 原因 → 修法 |
+
+英文版在 `references/en/`，入口是 `SKILL.en.md`。

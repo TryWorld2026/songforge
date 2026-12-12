@@ -6,8 +6,8 @@
 
 set -eu
 
-DOCS="README.md README.en.md CONTRIBUTING.md CHANGELOG.md SKILL.md"
-for f in references/*.md; do
+DOCS="README.md README.en.md CONTRIBUTING.md CHANGELOG.md SKILL.md SKILL.en.md"
+for f in references/*.md references/en/*.md; do
   if [ -f "$f" ]; then DOCS="$DOCS $f"; fi
 done
 
