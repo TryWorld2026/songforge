@@ -104,6 +104,8 @@ git subtree pull --prefix vendor/ace-music upstream main --squash
 
 本 fork 与上游的差异：`daemon/web_files.rs` 不再把网页资源编进二进制，服务只提供 HTTP API。改这里之后要重新编译，并跑 `cargo test --locked`。
 
+注意：运行时会按内嵌 Python 源码的 revision 分目录（runtime/<hash>/venv）。只改 Rust 复用现有运行时；改了 acemusic/ 下的 Python 或依赖锁，revision 会变，下次启动要重建一套约 4 GB 的环境。
+
 ## 许可证
 
 本仓库代码 **MIT**。
