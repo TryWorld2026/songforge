@@ -11,6 +11,8 @@ metadata:
 
 在本机跑 ACE Music V1 Flash：一句描述 → 一整首歌。旋律、和声、编曲、人声、混音一起生成。
 
+**范围：只用 skill + CLI。** 不启动、不依赖 ACE Music 自带的网页界面（`127.0.0.1:23765` 那张页面），也不生成网页试听页；交付物是音频文件，用系统播放器打开。
+
 ## 铁律
 
 - **先体检再动手。** 没有报告就不下载任何东西。模型 8.5–13 GB，装错了是纯浪费。
@@ -18,7 +20,7 @@ metadata:
 - **不承诺质量。** 这是"编曲完成度"，不是母带完成度；人声能唱但不等于歌手。
 - **模型权重有独立许可证**（ACE Music Community License），商用前让用户自己确认，不要替用户下结论。
 
-## 三个阶段
+## 四个阶段
 
 ```
 体检 → 报告 → [GO?] → 部署 → 验证 → 生成 → 交付
@@ -160,7 +162,7 @@ ffmpeg -i track.flac -c:a libmp3lame -b:a 320k -id3v2_version 3 \
 
 - 3 分钟的 320k mp3 约 7 MB，微信/邮件/网盘都能发
 - 没有 ffmpeg 时：直接 `acemusic run ... -o track.mp3`，或 `acemusic export <id> -o track.mp3`（从曲库导，不重新生成）
-- 需要网页试听就做一个本地播放页（波形 + 播放器），嵌 mp3 而不是 flac
+- 不生成网页试听页；直接把文件路径给用户，用系统播放器打开（Windows：`start track.mp3`，macOS：`open track.mp3`）
 - 告诉用户：文件位置、时长、BPM/调性（`acemusic show ID --json` 里有）、以及怎么改
 - 想改局部用 `acemusic retake ID --at 秒数`，不要整首重来
 
