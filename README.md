@@ -90,13 +90,14 @@ scripts/
   check-doc-refs.sh          文档引用的脚本必须存在（CI 用）
 tests/
   deploy-smoke.sh            POSIX 部署冒烟（CI 用）
+  deploy-windows-smoke.ps1   Windows 发布包安装冒烟（CI 用）
 vendor/
   ace-music/                 上游源码（Apache-2.0，git subtree，已移除内嵌网页层）
 ```
 
 ## 源码与重编译
 
-**仓库目前不提供预编译的 songforge。** Windows 部署会先找 songforge 自己的发布包（发布之后才有，校验 sha256），没有才回落到上游 ACE Music 的发布包并改名成 `songforge`：显示名仍是 ACE Music，该构建也内嵌网页层（skill 只用 CLI，不会启动它）。要拿到 CLI-only 的构建，按下面自己编译。
+**Windows x86_64 有预编译的 songforge**（[release v0.2.0](https://github.com/TryWorld2026/songforge/releases/latest)，校验 sha256），`deploy.ps1` 会优先装它。macOS / Linux 没有预编译构建，脚本会回落到上游 ACE Music 的发布包并改名成 `songforge`：显示名仍是 ACE Music，该构建也内嵌网页层（skill 只用 CLI，不会启动它）。要拿到 CLI-only 的构建，按下面自己编译。
 
 二次开发的代码在上游源码的子树里，不是另开的仓库：
 
