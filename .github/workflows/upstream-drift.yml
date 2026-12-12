@@ -1,0 +1,87 @@
+name: upstream drift
+
+# 每周检查上游 ACE Music 的 main 是否已经走在我们 subtree 导入点前面；落后就开一个 issue。
+# 做过 git subtree pull 之后，要更新下面的 UPSTREAM_BASE 和 IMPORT_COMMIT。
+on:
+  schedule:
+    - cron: '0 3 * * 1'   # 每周一 03:00 UTC
+  workflow_dispatch:
+    inputs:
+      base:
+        description: '覆盖对比基点（调试用，默认用 UPSTREAM_BASE）'
+        required: false
+        type: string
+      dry_run:
+        description: '只打印将要创建的 issue，不真的创建'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      UPSTREAM_REPO: ACE-Music/ACE-Music-V1-Flash
+      UPSTREAM_BASE: bcd16f844619e1e64dbceabc0e8018a17cb61d8d
+      IMPORT_COMMIT: f51dc879504785d8b0653dede6507363ba1581ff
+      LABEL: upstream-drift
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: 对比上游
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_INPUT: ${{ inputs.base }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          base="${BASE_INPUT:-$UPSTREAM_BASE}"
+          compare="repos/$UPSTREAM_REPO/compare/$base...main"
+          ahead=$(gh api "$compare" --jq '.ahead_by')
+          echo "base=$base ahead_by=$ahead"
+          if [ "$ahead" -eq 0 ]; then
+            echo "上游没有前进，无需处理"
+            exit 0
+          fi
+
+          commits=$(gh api "$compare" --jq '.commits[] | "- \(.sha[0:7]) \(.commit.message | split("\n")[0])"' | head -30)
+          files=$(gh api "$compare" --jq '.files[].filename' | sort -u)
+          ours=$(git diff --name-only "$IMPORT_COMMIT"..HEAD -- vendor/ace-music | sed 's|^vendor/ace-music/||' | sort -u)
+          overlap=$(comm -12 <(printf '%s\n' "$files") <(printf '%s\n' "$ours") || true)
+
+          {
+            echo "上游 \`$UPSTREAM_REPO\` 的 main 已经领先我们的导入点 \`${base:0:7}\` **$ahead 个提交**。"
+            echo
+            echo "对比：https://github.com/$UPSTREAM_REPO/compare/$base...main"
+            echo
+            echo "## 提交"
+            echo
+            printf '%s\n' "$commits"
+            echo
+            echo "## 与我们改动重叠的文件（同步时可能冲突）"
+            echo
+            if [ -n "$overlap" ]; then
+              printf '%s\n' "$overlap" | sed 's/^/- `/; s/$/`/'
+            else
+              echo "无"
+            fi
+            echo
+            echo "同步方式见 CONTRIBUTING.md 的「改 vendor/ace-music 时」；做完记得更新本 workflow 里的 UPSTREAM_BASE 和 IMPORT_COMMIT。"
+          } > body.md
+
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "--- dry run：以下内容不会创建 issue ---"
+            cat body.md
+            exit 0
+          fi
+
+          open=$(gh issue list --label "$LABEL" --state open --json number -q 'length')
+          if [ "$open" != "0" ]; then
+            echo "已有未关闭的 $LABEL issue，不重复创建"
+            exit 0
+          fi
+          gh issue create --title "上游 ACE Music 已领先导入点 $ahead 个提交" --label "$LABEL" --body-file body.md
