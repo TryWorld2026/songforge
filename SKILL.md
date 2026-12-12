@@ -19,6 +19,7 @@ metadata:
 - **不写死路径和参数。** 这台机器的目录、显存、网络和用户那台不一样，所有配置都从体检结果推出来。
 - **不承诺质量。** 这是"编曲完成度"，不是母带完成度；人声能唱但不等于歌手。
 - **模型权重有独立许可证**（ACE Music Community License），商用前让用户自己确认，不要替用户下结论。
+- **没有 fork 构建时，装的是上游构建。** 脚本找不到 `vendor/ace-music/target/release/songforge` 时会下载上游 ACE Music 发布包并改名；显示名仍是 ACE Music，且内嵌网页层。交付时按 `songforge --version` 的实际输出说，不要说成 songforge 自带构建。
 
 ## 四个阶段
 

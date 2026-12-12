@@ -94,6 +94,8 @@ vendor/
 
 ## 源码与重编译
 
+**仓库不提供预编译的 songforge。** 部署脚本在本地找不到 fork 构建时，会下载上游 ACE Music 的发布包并改名成 `songforge`：显示名仍是 ACE Music，该构建也内嵌网页层（skill 只用 CLI，不会启动它）。要拿到 CLI-only 的构建，按下面自己编译。
+
 二次开发的代码在上游源码的子树里，不是另开的仓库：
 
 ```sh
