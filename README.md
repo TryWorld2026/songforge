@@ -4,7 +4,7 @@
 
 **songforge：在本机把一句描述变成一整首歌。**
 
-引擎基于 ACE Music V1 Flash（Apache-2.0），产品、CLI 和交付流程是 songforge 自己的。
+引擎基于 [ACE Music](https://acemusic.ai) V1 Flash（Apache-2.0），产品、CLI 和交付流程是 songforge 自己的。
 
 一个给 AI agent 用的 skill（也适合人直接读）：先体检你的机器，出可行性报告；能跑就按你的硬件适配部署；装好后直接用自然语言生成音乐。
 
@@ -97,7 +97,7 @@ vendor/
 
 ## 源码与重编译
 
-**Windows x86_64 有预编译的 songforge**（[release v0.2.0](https://github.com/TryWorld2026/songforge/releases/latest)，校验 sha256），`deploy.ps1` 会优先装它。macOS / Linux 没有预编译构建，脚本会回落到上游 ACE Music 的发布包并改名成 `songforge`：显示名仍是 ACE Music，该构建也内嵌网页层（skill 只用 CLI，不会启动它）。要拿到 CLI-only 的构建，按下面自己编译。
+**Windows x86_64 有预编译的 songforge**（[release](https://github.com/TryWorld2026/songforge/releases/latest)，校验 sha256），`deploy.ps1` 会优先装它。macOS / Linux 没有预编译构建，脚本会回落到上游 ACE Music 的发布包并改名成 `songforge`：显示名仍是 ACE Music，该构建也内嵌网页层（skill 只用 CLI，不会启动它）。要拿到 CLI-only 的构建，按下面自己编译。
 
 验证范围：Windows 的发布包、安装分支和出歌都验证过，但还没有在全新的 Windows 机器上把整条链路跑一遍；macOS / Linux 的部署脚本只在 CI 的桩测试里验证过逻辑，没有真机证据。
 

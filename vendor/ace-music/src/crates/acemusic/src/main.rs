@@ -347,7 +347,7 @@ fn run() -> anyhow::Result<i32> {
     let matches = args::parser().get_matches();
     if matches.get_flag("version") {
         println!(
-            "songforge {} (based on ACE Music V1 Flash)",
+            "songforge {} (based on ACE Music V1 Flash, acemusic.ai)",
             env!("CARGO_PKG_VERSION")
         );
         return Ok(0);

@@ -12,6 +12,9 @@ Modifications in vendor/ace-music:
   and the command line, help text and version output say songforge.
 - src/crates/acemusic/src/daemon/web_files.rs serves no static
   files, so the web page is no longer compiled into the binary.
+- The version and help output also show the address acemusic.ai, as
+  the Community License Agreement requires of a product without a
+  graphical interface.
 - Internal identifiers (the Python package name, ACEMUSIC_* variables
   and the service identity) remain for compatibility with the engine,
   its vLLM plugin and existing runtimes.
@@ -19,3 +22,10 @@ Modifications in vendor/ace-music:
 The ACE Music v1 Flash model weights are not part of this
 repository and are governed by the ACE Music v1 Flash Community
 License Agreement, not by the Apache License 2.0.
+
+ACE Music v1 Flash is licensed under the ACE Music v1 Flash
+Community License Agreement, Copyright © 2026 TimeDomain, Inc.
+All Rights Reserved.
+
+Copies of both third-party licenses are kept under licenses/ and
+ship inside the release package.

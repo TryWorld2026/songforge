@@ -232,7 +232,7 @@ pub fn parser() -> Command {
         );
 
     Command::new("songforge")
-        .about("songforge: songs on this computer (engine: ACE Music V1 Flash)")
+        .about("songforge: songs on this computer (engine: ACE Music V1 Flash, acemusic.ai)")
         .disable_help_subcommand(true)
         .disable_version_flag(true)
         .arg(Arg::new("version").long("version").short('V').action(ArgAction::SetTrue))

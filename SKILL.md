@@ -13,6 +13,8 @@ metadata:
 
 **范围：只用 skill + CLI。** 不启动、不依赖 ACE Music 自带的网页界面，也不生成网页试听页；交付物是音频文件，用系统播放器打开。
 
+引擎是 [ACE Music](https://acemusic.ai) V1 Flash（Apache-2.0）；模型权重另受 ACE Music v1 Flash Community License 约束，发布包内附许可副本。
+
 ## 铁律
 
 - **先体检再动手。** 没有报告就不下载任何东西。模型 8.5–13 GB，装错了是纯浪费。

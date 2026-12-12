@@ -30,12 +30,57 @@ jobs:
       - name: 打包
         shell: pwsh
         run: |
-          $exe = 'vendor/ace-music/target/release/songforge.exe'
+          # 显式给条目名（正斜杠）：Compress-Archive 在 Windows PowerShell 5.1 上会写成
+          # 反斜杠，既不合 ZIP 规范，也会让解压方按目录处理时出错。
           $zip = 'songforge-windows-x86_64.zip'
-          Compress-Archive -Force -Path $exe -DestinationPath $zip
+          if (Test-Path $zip) { Remove-Item $zip -Force }
+          # .NET API 认的是进程当前目录，不跟 PowerShell 的位置走。
+          [Environment]::CurrentDirectory = $PWD.Path
+          Add-Type -AssemblyName System.IO.Compression
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $entries = @(
+            @{ Source = 'vendor/ace-music/target/release/songforge.exe'; Name = 'songforge.exe' },
+            @{ Source = 'LICENSE'; Name = 'LICENSE' },
+            @{ Source = 'NOTICE'; Name = 'NOTICE' },
+            @{ Source = 'licenses/ACE-Music-V1-Flash-Apache-2.0.txt'; Name = 'licenses/ACE-Music-V1-Flash-Apache-2.0.txt' },
+            @{ Source = 'licenses/ACE-Music-v1-Flash-Community-License.txt'; Name = 'licenses/ACE-Music-v1-Flash-Community-License.txt' }
+          )
+          $stream = [System.IO.File]::Open($zip, [System.IO.FileMode]::Create)
+          $archive = New-Object System.IO.Compression.ZipArchive($stream, [System.IO.Compression.ZipArchiveMode]::Create)
+          try {
+            foreach ($entry in $entries) {
+              [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $entry.Source, $entry.Name) | Out-Null
+            }
+          } finally {
+            $archive.Dispose()
+            $stream.Dispose()
+          }
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
           "$hash  $zip" | Set-Content -Path "$zip.sha256" -Encoding ASCII
           Get-ChildItem $zip, "$zip.sha256" | Select-Object Name, Length
+
+      - name: 校验发布包内容与署名
+        shell: pwsh
+        run: |
+          [Environment]::CurrentDirectory = $PWD.Path
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [System.IO.Compression.ZipFile]::OpenRead('songforge-windows-x86_64.zip')
+          try { $names = $archive.Entries | ForEach-Object { $_.FullName } } finally { $archive.Dispose() }
+          $required = @(
+            'songforge.exe',
+            'LICENSE',
+            'NOTICE',
+            'licenses/ACE-Music-V1-Flash-Apache-2.0.txt',
+            'licenses/ACE-Music-v1-Flash-Community-License.txt'
+          )
+          $missing = $required | Where-Object { $names -notcontains $_ }
+          if ($missing) { throw "发布包缺少: $($missing -join ', ')" }
+          $backslash = $names | Where-Object { $_ -match '\\' }
+          if ($backslash) { throw "条目名含反斜杠: $($backslash -join ', ')" }
+          $exe = 'vendor/ace-music/target/release/songforge.exe'
+          if ((& $exe --version | Out-String) -notmatch 'acemusic\.ai') { throw 'version 输出缺少 acemusic.ai' }
+          if ((& $exe --help | Out-String) -notmatch 'acemusic\.ai') { throw 'help 输出缺少 acemusic.ai' }
+          Write-Host '发布包内容与署名检查通过'
 
       - name: 上传产物
         uses: actions/upload-artifact@v4
