@@ -109,7 +109,7 @@ powershell -ExecutionPolicy Bypass -File scripts/torch-mirror.ps1 -InstallDir $I
 ```json
 {
   "models": "D:\\AI\\acemusic\\models",
-  "out": "D:\\AI\\acemusic\\outputs",
+  "audio": "D:\\AI\\acemusic\\outputs",
   "onboarded": true,
   "launch": {
     "mode": "manual",

@@ -173,7 +173,7 @@ if (Test-Path $cfgPath) {
 }
 if (-not $cfg) { $cfg = New-Object psobject }
 $cfg | Add-Member -NotePropertyName models -NotePropertyValue $models -Force
-$cfg | Add-Member -NotePropertyName out -NotePropertyValue $outputs -Force
+$cfg | Add-Member -NotePropertyName audio -NotePropertyValue $outputs -Force
 $cfg | Add-Member -NotePropertyName onboarded -NotePropertyValue $true -Force
 if ($vram -lt 9.5) {
     $launch = @{
