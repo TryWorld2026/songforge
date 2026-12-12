@@ -88,6 +88,19 @@ acemusic run "solo piano, 60 BPM" --duration 10 -o smoke.flac   # 3. 真能出�
 
 第 2 步失败就看 `references/troubleshooting.md`，按错误信息对照处理，**不要重复同一条失败命令**。
 
+**在 agent / 新开的终端里跑命令，先把部署时的变量显式带进当前进程。** 宿主进程往往没继承刚写入的 User 级环境变量，漏掉就会踩两个坑：
+
+```powershell
+$env:PATH = [Environment]::GetEnvironmentVariable('PATH','User') + ';' + [Environment]::GetEnvironmentVariable('PATH','Machine')
+$env:ACEMUSIC_RUNTIME_DIR = '<安装目录>\runtime'
+$env:VLLM_CACHE_ROOT = '<短路径>'
+$env:TORCHINDUCTOR_CACHE_DIR = '<短路径>\inductor'
+$env:TRITON_CACHE_DIR = '<短路径>\triton'
+```
+
+- 漏缓存变量 → vLLM 退回 `%USERPROFILE%\.cache`，编译缓存超 260 字符，服务 `readiness=failed`（`lm.log` 里 `WinError 3 ... .cache\vllm`）
+- 漏 `ACEMUSIC_RUNTIME_DIR` → `acemusic run` 会在 `%LOCALAPPDATA%\acemusic` 重新装一套 runtime，看起来像卡住
+
 ---
 
 ## 阶段 3 · 生成
