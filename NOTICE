@@ -1,0 +1,16 @@
+songforge
+Copyright 2026 TryWorld2026 and contributors
+
+This repository includes ACE Music V1 Flash
+(https://github.com/ACE-Music/ACE-Music-V1-Flash),
+Copyright the ACE Music V1 Flash authors, licensed under the
+Apache License 2.0. The upstream license text is at
+vendor/ace-music/LICENSE.
+
+Modifications in vendor/ace-music:
+- src/crates/acemusic/src/daemon/web_files.rs serves no static
+  files, so the web page is no longer compiled into the binary.
+
+The ACE Music v1 Flash model weights are not part of this
+repository and are governed by the ACE Music v1 Flash Community
+License Agreement, not by the Apache License 2.0.

@@ -84,7 +84,25 @@ scripts/
   audit.ps1 / audit.sh       体检，输出 JSON + Markdown
   deploy.ps1 / deploy.sh     按体检结果适配部署
   torch-mirror.ps1 / .sh     国内网络下换 PyTorch 轮子源
+vendor/
+  ace-music/                 上游源码（Apache-2.0，git subtree，已移除内嵌网页层）
 ```
+
+## 源码与重编译
+
+二次开发的代码在上游源码的子树里，不是另开的仓库：
+
+```sh
+# 编译 CLI（Rust 1.89+，Windows 需要 VS Build Tools）
+cd vendor/ace-music
+cargo build --release --locked
+# 产物：vendor/ace-music/target/release/acemusic.exe
+
+# 同步官方更新
+git subtree pull --prefix vendor/ace-music upstream main --squash
+```
+
+本 fork 与上游的差异：`daemon/web_files.rs` 不再把网页资源编进二进制，服务只提供 HTTP API。改这里之后要重新编译，并跑 `cargo test --locked`。
 
 ## 许可证
 
