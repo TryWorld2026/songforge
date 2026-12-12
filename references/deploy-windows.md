@@ -12,6 +12,24 @@
 
 ## 1. 装 CLI
 
+songforge 自 v0.2.3 起有 Windows x86_64 的预编译发布包（CLI-only，不内嵌网页层），优先装它：
+
+```powershell
+$I = "D:\AI\acemusic"
+New-Item -ItemType Directory -Force -Path "$I\bin", "$I\dl" | Out-Null
+cd "$I\dl"
+curl.exe -sSL -o songforge.zip https://github.com/TryWorld2026/songforge/releases/latest/download/songforge-windows-x86_64.zip
+curl.exe -sSL -o songforge.zip.sha256 https://github.com/TryWorld2026/songforge/releases/latest/download/songforge-windows-x86_64.zip.sha256
+# 校验
+$expect = (Get-Content .\songforge.zip.sha256 -TotalCount 1).Split(' ')[0].ToUpper()
+$actual = (Get-FileHash .\songforge.zip -Algorithm SHA256).Hash
+if ($expect -ne $actual) { throw "checksum mismatch" }
+Expand-Archive -Force .\songforge.zip -DestinationPath "$I\bin"
+& "$I\bin\songforge.exe" --version
+```
+
+回退路径（拿不到自有发布包时）：下载上游构建并改名成 songforge——它显示名仍是 ACE Music，且内嵌网页层。
+
 ```powershell
 $I = "D:\AI\acemusic"
 New-Item -ItemType Directory -Force -Path "$I\bin", "$I\dl" | Out-Null

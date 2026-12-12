@@ -7,6 +7,8 @@
 ## Unreleased
 
 - README 拆成中文与英文两份（`README.md` / `README.en.md`），首屏加入首图
+- 手动部署文档改为优先装 songforge 自有发布包，上游构建降为回退路径
+- 新增英文版 `CONTRIBUTING.en.md`
 
 ## v0.2.3 — 2026-12-12
 

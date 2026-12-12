@@ -1,6 +1,6 @@
-# 贡献指南 · Contributing
+# 贡献指南
 
-**English summary** — fork and branch, keep changes small, and run `sh scripts/check-doc-refs.sh` and `sh tests/deploy-smoke.sh` before opening a PR. Never run `tests/deploy-windows-smoke.ps1` on a machine that already has songforge installed: it calls `deploy.ps1`, which writes User-level environment variables. `vendor/ace-music` is an upstream subtree, so touch it sparingly and record every change in `NOTICE`. Contributions are licensed under Apache-2.0.
+**中文** · [English](CONTRIBUTING.en.md)
 
 ## 范围
 

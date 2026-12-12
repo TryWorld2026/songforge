@@ -12,6 +12,24 @@ Below, `$I` is the install root (for example `D:\AI\acemusic`), `$M` is the mode
 
 ## 1. Install the CLI
 
+Since v0.2.3 songforge ships a prebuilt Windows x86_64 release package (CLI-only, no embedded web layer); install that first:
+
+```powershell
+$I = "D:\AI\acemusic"
+New-Item -ItemType Directory -Force -Path "$I\bin", "$I\dl" | Out-Null
+cd "$I\dl"
+curl.exe -sSL -o songforge.zip https://github.com/TryWorld2026/songforge/releases/latest/download/songforge-windows-x86_64.zip
+curl.exe -sSL -o songforge.zip.sha256 https://github.com/TryWorld2026/songforge/releases/latest/download/songforge-windows-x86_64.zip.sha256
+# Verify
+$expect = (Get-Content .\songforge.zip.sha256 -TotalCount 1).Split(' ')[0].ToUpper()
+$actual = (Get-FileHash .\songforge.zip -Algorithm SHA256).Hash
+if ($expect -ne $actual) { throw "checksum mismatch" }
+Expand-Archive -Force .\songforge.zip -DestinationPath "$I\bin"
+& "$I\bin\songforge.exe" --version
+```
+
+Fallback (when the songforge release package is not reachable): download the upstream build and rename it to songforge — it still reports itself as ACE Music and still embeds the web layer.
+
 ```powershell
 $I = "D:\AI\acemusic"
 New-Item -ItemType Directory -Force -Path "$I\bin", "$I\dl" | Out-Null

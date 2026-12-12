@@ -80,6 +80,10 @@ Disk: 8.5–13 GB of models, about 20 GB with the environment. 16 GB of RAM or m
 
 ```
 SKILL.md                     the main flow an agent reads (four phases)
+SKILL.en.md                  English translation (the loader reads SKILL.md)
+CONTRIBUTING.md              how to contribute
+CONTRIBUTING.en.md           English translation
+CHANGELOG.md                 version history
 references/
   audit.md                   what the audit checks and its thresholds
   report-template.md         feasibility report template
@@ -89,6 +93,7 @@ references/
   network.md                 mirrors, speed tests, PyTorch wheels, proxies
   prompting.md               how to write prompts
   troubleshooting.md         error → cause → fix
+  en/                        English reference files
 scripts/
   audit.ps1 / audit.sh       audit; prints JSON + Markdown
   deploy.ps1 / deploy.sh     deploy with the source and VRAM settings measured on the machine

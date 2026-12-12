@@ -80,6 +80,10 @@ sh scripts/deploy.sh --prefix "$HOME/.local"
 
 ```
 SKILL.md                     agent 读的主流程（四阶段）
+SKILL.en.md                  英文版（agent 实际加载的是 SKILL.md）
+CONTRIBUTING.md              贡献指南
+CONTRIBUTING.en.md           英文版
+CHANGELOG.md                 版本变化
 references/
   audit.md                   体检项与阈值
   report-template.md         可行性报告模板
@@ -89,6 +93,7 @@ references/
   network.md                 镜像、测速、PyTorch 轮子、代理
   prompting.md               提示词写法
   troubleshooting.md         错误 → 原因 → 修法
+  en/                        英文版参考文件
 scripts/
   audit.ps1 / audit.sh       体检，输出 JSON + Markdown
   deploy.ps1 / deploy.sh     按本机实测的源与显存选参数部署
