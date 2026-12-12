@@ -1,5 +1,7 @@
 # songforge
 
+[![lint](https://github.com/TryWorld2026/songforge/actions/workflows/lint.yml/badge.svg)](https://github.com/TryWorld2026/songforge/actions/workflows/lint.yml)
+
 **在本机跑 ACE Music V1 Flash，一句描述生成一整首歌。**
 
 一个给 AI agent 用的 skill（也适合人直接读）：先体检你的机器，出可行性报告；能跑就按你的硬件适配部署；装好后直接用自然语言生成音乐。
