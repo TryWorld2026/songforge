@@ -88,6 +88,8 @@ scripts/
   batch.ps1 / batch.py       JSONL 清单批量出歌
   torch-mirror.ps1           国内网络下换 PyTorch 轮子源（仅 Windows）
   check-doc-refs.sh          文档引用的脚本必须存在（CI 用）
+tests/
+  deploy-smoke.sh            POSIX 部署冒烟（CI 用）
 vendor/
   ace-music/                 上游源码（Apache-2.0，git subtree，已移除内嵌网页层）
 ```

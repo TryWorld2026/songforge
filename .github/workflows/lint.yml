@@ -16,7 +16,7 @@ jobs:
       - name: POSIX 语法检查
         run: |
           set -e
-          for f in scripts/*.sh; do
+          for f in scripts/*.sh tests/*.sh; do
             sh -n "$f"
             echo "ok  $f"
           done
@@ -30,12 +30,15 @@ jobs:
             sudo mv shellcheck-v0.11.0/shellcheck /usr/local/bin/
           fi
           shellcheck --version
-          shellcheck --severity=error scripts/*.sh
+          shellcheck --severity=error scripts/*.sh tests/*.sh
           echo "--- 以下为提示级，不阻断 ---"
-          shellcheck --severity=warning scripts/*.sh || true
+          shellcheck --severity=warning scripts/*.sh tests/*.sh || true
 
       - name: 文档引用的脚本必须存在
         run: sh scripts/check-doc-refs.sh
+
+      - name: POSIX 部署冒烟
+        run: sh tests/deploy-smoke.sh
 
   python:
     name: python scripts
