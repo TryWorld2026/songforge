@@ -63,7 +63,9 @@ FREE_GB=$(df -Pk "$TARGET" 2>/dev/null | awk 'NR==2{printf "%.1f", $4/1048576}')
 
 # ---- 已有安装 ----
 EXISTING=""
-if command -v acemusic >/dev/null 2>&1; then
+if command -v songforge >/dev/null 2>&1; then
+  EXISTING=$(songforge --version 2>/dev/null | head -1)
+elif command -v acemusic >/dev/null 2>&1; then
   EXISTING=$(acemusic --version 2>/dev/null | head -1)
 fi
 
@@ -108,7 +110,7 @@ if [ "$JSON" = "1" ]; then
   "os": "$OS", "arch": "$ARCH", "ram_gb": $RAM_GB,
   "gpu": { "vendor": "$GPU_VENDOR", "name": "$GPU_NAME", "vram_gb": $VRAM_GB },
   "disk": { "target": "$TARGET", "free_gb": $FREE_GB },
-  "existing": { "acemusic": "$EXISTING" },
+  "existing": { "songforge": "$EXISTING" },
   "network": { "huggingface": $HF, "modelscope": $MS, "pypi": $PYPI, "pypi_sdu": $SDU },
   "verdict": "$VERDICT",
   "model_source": "$MODEL_SOURCE"
@@ -128,7 +130,7 @@ cat <<MD
 | GPU | $GPU_NAME（$GPU_VENDOR，$VRAM_GB GB） |
 | 内存 | $RAM_GB GB |
 | 目标盘剩余 | $FREE_GB GB |
-| 已有 acemusic | ${EXISTING:-无} |
+| 已有 songforge | ${EXISTING:-无} |
 
 ## 网络实测（MB/s）
 

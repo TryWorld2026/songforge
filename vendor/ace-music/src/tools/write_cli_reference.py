@@ -15,7 +15,7 @@ OUT = ROOT / "skills/acemusic/references/cli.md"
 
 
 def reference(binary=None):
-    binary = binary or ROOT / "target/debug" / ("acemusic.exe" if os.name == "nt" else "acemusic")
+    binary = binary or ROOT / "target/debug" / ("songforge.exe" if os.name == "nt" else "songforge")
     env = dict(os.environ, COLUMNS="100", NO_COLOR="1")
 
     def help_text(*arguments):
@@ -23,16 +23,16 @@ def reference(binary=None):
             [str(binary), *arguments, "--help"], env=env, text=True, encoding="utf-8"
         ).rstrip()
         # On Windows the usage lines name the program with its extension.
-        return text.replace("acemusic.exe", "acemusic")
+        return text.replace("songforge.exe", "songforge")
 
     root_help = help_text()
     commands_block = root_help.split("Commands:\n", 1)[1].split("\nOptions:", 1)[0]
     commands = re.findall(r"^  ([a-z][a-z0-9-]+)\s", commands_block, re.MULTILINE)
     lines = [
-        "# acemusic CLI reference\n",
+        "# songforge CLI reference\n",
         "Generated from the compiled Rust CLI. `serve` runs the native Rust HTTP service,",
         "queue, job state and library. Model execution and hyperparameters remain in Python.",
-        "Install the native program separately from the Python package. `acemusic setup` prepares",
+        "Install the native program separately from the Python package. `songforge setup` prepares",
         "the shared inference environment with uv, without loading models. Optional MusicXML export uses a converter.\n",
         "`ACEMUSIC_PYTHON` explicitly selects a developer environment. Otherwise a prepared managed runtime",
         "takes precedence over shell environments. Existing wheel/source environments remain supported;",
@@ -62,7 +62,7 @@ def main():
     parser.add_argument(
         "--binary",
         type=Path,
-        default=ROOT / "target/debug" / ("acemusic.exe" if os.name == "nt" else "acemusic"),
+        default=ROOT / "target/debug" / ("songforge.exe" if os.name == "nt" else "songforge"),
     )
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()

@@ -69,6 +69,6 @@ torch / torchvision / torchaudio 的 Windows cu130 轮子**不在 PyPI**，在 `
 
 ## 下载前先看盘
 
-`acemusic download` 会先检查剩余空间，不够会直接拒绝，不会写一半。自己写脚本时也要先判断：
+`songforge download` 会先检查剩余空间，不够会直接拒绝，不会写一半。自己写脚本时也要先判断：
 
 模型 8.5–13 GB（按精度）+ 环境 4–6 GB + 输出若干 GB。

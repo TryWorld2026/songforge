@@ -36,7 +36,7 @@ impl Client<'_> {
             .option("description")
             .filter(|s| !s.is_empty())
             .or_else(|| chosen.as_ref().and_then(|r| r["caption"].as_str()))
-            .context("Give a description, or --example ID (see `acemusic examples`)")?;
+            .context("Give a description, or --example ID (see `songforge examples`)")?;
         // Everything checkable here comes before ensure(), which may start the service
         // and prepare its Python environment: a mistyped option must not cost that.
         let lyrics = self.lyrics(chosen.as_ref().and_then(|r| r["lyrics"].as_str()), true)?;
@@ -249,7 +249,7 @@ impl Client<'_> {
             // Pausing or stopping cannot create work or load models. Only a
             // resume needs the startup/readiness path used by generation.
             bail!(
-                "No ACE Music service answers at {}; no song was changed.",
+                "No songforge service answers at {}; no song was changed.",
                 self.service.host
             );
         }

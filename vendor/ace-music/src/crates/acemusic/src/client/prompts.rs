@@ -14,7 +14,7 @@ impl Client<'_> {
                 .into_iter()
                 .find(|r| r["id"] == number)
                 .with_context(|| {
-                    format!("No saved prompt {number}; `acemusic examples --mine` lists them")
+                    format!("No saved prompt {number}; `songforge examples --mine` lists them")
                 });
         }
         let values: Vec<Value> = serde_json::from_str(EXAMPLES)?;
@@ -23,7 +23,7 @@ impl Client<'_> {
             .into_iter()
             .find(|r| key.as_ref().is_some_and(|s| r["id"] == *s))
             .with_context(|| {
-                format!("No example {number}; `acemusic examples` lists them (001 to 200)")
+                format!("No example {number}; `songforge examples` lists them (001 to 200)")
             })
     }
 

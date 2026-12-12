@@ -32,7 +32,7 @@ pub fn interrupted() -> bool {
     INTERRUPTED.load(Ordering::Relaxed)
 }
 
-/// `acemusic download`: the folders this computer's configuration loads, from Hugging
+/// `songforge download`: the folders this computer's configuration loads, from Hugging
 /// Face or ModelScope, into the models folder, which is then saved as the one to use.
 fn download(options: &clap::ArgMatches, python: Option<&std::path::Path>) -> anyhow::Result<i32> {
     use acemusic::fetch::{self, Hub, Source};
@@ -310,7 +310,7 @@ fn finish_setup(
     Ok(0)
 }
 
-/// `acemusic update`: whether a newer release is published, and how to install it. The
+/// `songforge update`: whether a newer release is published, and how to install it. The
 /// command line does not replace itself: the install script installs the new release.
 fn update(json: bool) -> anyhow::Result<i32> {
     use acemusic::update;
@@ -321,11 +321,11 @@ fn update(json: bool) -> anyhow::Result<i32> {
     }
     let found = update::latest()?;
     if !update::newer(&found.version, update::CURRENT) {
-        println!("acemusic {} is the latest release.", update::CURRENT);
+        println!("songforge {} is the latest release.", update::CURRENT);
         return Ok(0);
     }
     println!(
-        "acemusic {} is available (this is {}).\n{}",
+        "songforge {} is available (this is {}).\n{}",
         found.version,
         update::CURRENT,
         update::release_page(&found.version)
@@ -347,7 +347,7 @@ fn run() -> anyhow::Result<i32> {
     let matches = args::parser().get_matches();
     if matches.get_flag("version") {
         println!(
-            "acemusic {} (ACE Music V1 Flash)",
+            "songforge {} (based on ACE Music V1 Flash)",
             env!("CARGO_PKG_VERSION")
         );
         return Ok(0);
@@ -499,7 +499,7 @@ Recommended ({} class{})",
                     println!("  Note: {note}");
                 }
                 println!("
-The service applies this by itself. Flags of `acemusic service start` (--staged, and --precision with an NVIDIA GPU, ...) override it for one launch.");
+The service applies this by itself. Flags of `songforge service start` (--staged, and --precision with an NVIDIA GPU, ...) override it for one launch.");
             }
         }
         return Ok(0);

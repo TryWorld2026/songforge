@@ -63,7 +63,7 @@ impl Hardware {
     }
 
     /// The Moore Threads card, when one is installed. Its environment is prepared by hand,
-    /// so `acemusic hardware` and `acemusic setup` name the manual steps instead of a plan.
+    /// so `songforge hardware` and `songforge setup` name the manual steps instead of a plan.
     pub fn musa(&self) -> Option<&Gpu> {
         self.gpus.iter().find(|gpu| gpu.vendor == "musa")
     }

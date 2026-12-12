@@ -31,20 +31,20 @@ MLX 后端不需要 vLLM，setup 会装 MLX 和 PyTorch：
 
 ```sh
 export ACEMUSIC_RUNTIME_DIR="$HOME/Library/Application Support/acemusic/runtime"
-acemusic setup
+songforge setup
 ```
 
 国内网络下同样先测 ModelScope 和 Hugging Face，取快的：
 
 ```sh
-acemusic download --source modelscope
+songforge download --source modelscope
 ```
 
 ## 启动
 
 ```sh
-acemusic service start
-acemusic ps --json
+songforge service start
+songforge ps --json
 ```
 
 16 GB 机器加 `--staged`：LM 写完歌再卸载，音频模型单独加载。

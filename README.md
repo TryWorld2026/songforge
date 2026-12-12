@@ -2,7 +2,9 @@
 
 [![lint](https://github.com/TryWorld2026/songforge/actions/workflows/lint.yml/badge.svg)](https://github.com/TryWorld2026/songforge/actions/workflows/lint.yml)
 
-**在本机跑 ACE Music V1 Flash，一句描述生成一整首歌。**
+**songforge：在本机把一句描述变成一整首歌。**
+
+引擎基于 ACE Music V1 Flash（Apache-2.0），产品、CLI 和交付流程是 songforge 自己的。
 
 一个给 AI agent 用的 skill（也适合人直接读）：先体检你的机器，出可行性报告；能跑就按你的硬件适配部署；装好后直接用自然语言生成音乐。
 
@@ -70,7 +72,7 @@ sh scripts/deploy.sh --prefix "$HOME/.local"
 ## 仓库结构
 
 ```
-SKILL.md                     agent 读的主流程（三阶段）
+SKILL.md                     agent 读的主流程（四阶段）
 references/
   audit.md                   体检项与阈值
   report-template.md         可行性报告模板
@@ -96,7 +98,7 @@ vendor/
 # 编译 CLI（Rust 1.89+，Windows 需要 VS Build Tools）
 cd vendor/ace-music
 cargo build --release --locked
-# 产物：vendor/ace-music/target/release/acemusic.exe
+# 产物：vendor/ace-music/target/release/songforge.exe
 
 # 同步官方更新
 git subtree pull --prefix vendor/ace-music upstream main --squash
@@ -105,6 +107,16 @@ git subtree pull --prefix vendor/ace-music upstream main --squash
 本 fork 与上游的差异：`daemon/web_files.rs` 不再把网页资源编进二进制，服务只提供 HTTP API。改这里之后要重新编译，并跑 `cargo test --locked`。
 
 注意：运行时会按内嵌 Python 源码的 revision 分目录（runtime/<hash>/venv）。只改 Rust 复用现有运行时；改了 acemusic/ 下的 Python 或依赖锁，revision 会变，下次启动要重建一套约 4 GB 的环境。
+
+## 命令行
+
+```sh
+songforge run "solo piano, 72 BPM, melancholic" --duration 120 -o track.flac
+songforge ps --json
+songforge service start --staged
+```
+
+内部仍沿用上游的 Python 包名和 `ACEMUSIC_*` 环境变量，这是为了不破坏模型加载、vLLM 插件和已有运行时；用户可见的命令、帮助和版本都是 songforge。
 
 ## 许可证
 

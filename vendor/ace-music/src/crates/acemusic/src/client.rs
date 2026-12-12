@@ -212,7 +212,7 @@ impl<'a> Client<'a> {
             }
         }
         match found.len() {
-            0 => bail!("No song matches '{reference}'. `acemusic list` shows the library."),
+            0 => bail!("No song matches '{reference}'. `songforge list` shows the library."),
             1 => Ok(id(&found[0])?.into()),
             count => bail!(
                 "'{reference}' matches {count} songs: {}. Give more of the id.",

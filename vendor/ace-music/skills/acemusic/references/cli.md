@@ -1,8 +1,8 @@
-# acemusic CLI reference
+# songforge CLI reference
 
 Generated from the compiled Rust CLI. `serve` runs the native Rust HTTP service,
 queue, job state and library. Model execution and hyperparameters remain in Python.
-Install the native program separately from the Python package. `acemusic setup` prepares
+Install the native program separately from the Python package. `songforge setup` prepares
 the shared inference environment with uv, without loading models. Optional MusicXML export uses a converter.
 
 `ACEMUSIC_PYTHON` explicitly selects a developer environment. Otherwise a prepared managed runtime
@@ -13,14 +13,14 @@ service needs no local Python client.
 See [Service guide](service.md) and [Workflows](workflows.md) for shared behavior.
 
 ```text
-ACE Music V1 Flash: songs on this computer
+songforge: songs on this computer (engine: ACE Music V1 Flash)
 
-Usage: acemusic [COMMAND]
+Usage: songforge [COMMAND]
 
 Commands:
   setup       Prepare the shared Python environment with uv; does not start models
   hardware    Show this computer's GPU and the launch configuration chosen for it
-  update      Check whether a newer release of ACE Music is published
+  update      Check whether a newer release of songforge is published
   download    Download the model files this computer's configuration loads
   serve       Run the resident service in the foreground
   service     Start or stop the resident model service
@@ -53,7 +53,7 @@ ACEMUSIC_HOST selects the service. ps only checks status. Built-in examples work
 ```text
 Prepare the shared Python environment with uv; does not start models
 
-Usage: acemusic setup [OPTIONS]
+Usage: songforge setup [OPTIONS]
 
 Options:
       --json                   Print one JSON result
@@ -70,7 +70,7 @@ Options:
 ```text
 Show this computer's GPU and the launch configuration chosen for it
 
-Usage: acemusic hardware [OPTIONS]
+Usage: songforge hardware [OPTIONS]
 
 Options:
       --json   Print one JSON result
@@ -81,9 +81,9 @@ Options:
 ## update
 
 ```text
-Check whether a newer release of ACE Music is published
+Check whether a newer release of songforge is published
 
-Usage: acemusic update [OPTIONS]
+Usage: songforge update [OPTIONS]
 
 Options:
       --json   Print one JSON result
@@ -96,7 +96,7 @@ Options:
 ```text
 Download the model files this computer's configuration loads
 
-Usage: acemusic download [OPTIONS]
+Usage: songforge download [OPTIONS]
 
 Options:
       --json                   Print one JSON result
@@ -113,7 +113,7 @@ Options:
 ```text
 Run the resident service in the foreground
 
-Usage: acemusic serve [OPTIONS]
+Usage: songforge serve [OPTIONS]
 
 Options:
       --port <port>
@@ -175,7 +175,7 @@ Native Rust HTTP service, queue and library. Set ACEMUSIC_PYTHON to the existing
 ```text
 Start or stop the resident model service
 
-Usage: acemusic service <COMMAND>
+Usage: songforge service <COMMAND>
 
 Commands:
   start  Start in the background and wait for models to be ready
@@ -190,7 +190,7 @@ Options:
 ```text
 Start in the background and wait for models to be ready
 
-Usage: acemusic service start [OPTIONS]
+Usage: songforge service start [OPTIONS]
 
 Options:
       --json
@@ -246,7 +246,7 @@ Options:
   -h, --help
           Print help
 
-Always starts a detached background service; this client waits for model readiness. Ctrl-C only ends the wait. Use `acemusic serve` for foreground logs and Ctrl-C shutdown. Use `acemusic service stop` to close either mode. Startup flags apply to this launch, not future defaults.
+Always starts a detached background service; this client waits for model readiness. Ctrl-C only ends the wait. Use `songforge serve` for foreground logs and Ctrl-C shutdown. Use `songforge service stop` to close either mode. Startup flags apply to this launch, not future defaults.
 ```
 
 ## service stop
@@ -254,7 +254,7 @@ Always starts a detached background service; this client waits for model readine
 ```text
 Stop the service and release model memory
 
-Usage: acemusic service stop [OPTIONS]
+Usage: songforge service stop [OPTIONS]
 
 Options:
       --json   Print one JSON result
@@ -267,7 +267,7 @@ Options:
 ```text
 Make a song and save its audio
 
-Usage: acemusic run [OPTIONS] [description]
+Usage: songforge run [OPTIONS] [description]
 
 Arguments:
   [description]  Style, instruments, mood, voice and tempo
@@ -297,7 +297,7 @@ Options:
 ```text
 Benchmark four fixed songs on the selected backend
 
-Usage: acemusic profile [OPTIONS]
+Usage: songforge profile [OPTIONS]
 
 Options:
       --json                       Print one JSON result
@@ -321,7 +321,7 @@ Options:
 ```text
 List built-in or saved example prompts
 
-Usage: acemusic examples [OPTIONS]
+Usage: songforge examples [OPTIONS]
 
 Options:
       --json                 Print one JSON result
@@ -337,7 +337,7 @@ Options:
 ```text
 Save or delete a reusable prompt
 
-Usage: acemusic prompt [OPTIONS] <action> <value>
+Usage: songforge prompt [OPTIONS] <action> <value>
 
 Arguments:
   <action>  [possible values: save, rm]
@@ -359,7 +359,7 @@ Options:
 ```text
 List the song library
 
-Usage: acemusic list [OPTIONS]
+Usage: songforge list [OPTIONS]
 
 Options:
       --json           Print one JSON result
@@ -373,7 +373,7 @@ Options:
 ```text
 Show song details, lyrics and score
 
-Usage: acemusic show [OPTIONS] <song>
+Usage: songforge show [OPTIONS] <song>
 
 Arguments:
   <song>  Song ID, unique ID prefix or exact title
@@ -392,7 +392,7 @@ Options:
 ```text
 Read, transcribe or export a song's score
 
-Usage: acemusic score [OPTIONS] <song>
+Usage: songforge score [OPTIONS] <song>
 
 Arguments:
   <song>  Song ID, unique ID prefix or exact title
@@ -410,7 +410,7 @@ Options:
 ```text
 Show model and task status without starting models
 
-Usage: acemusic ps [OPTIONS]
+Usage: songforge ps [OPTIONS]
 
 Options:
       --json   Print one JSON result
@@ -423,7 +423,7 @@ Options:
 ```text
 Pause a generation from another terminal or script; keep models loaded
 
-Usage: acemusic pause [OPTIONS] [song]
+Usage: songforge pause [OPTIONS] [song]
 
 Arguments:
   [song]  Song ID, unique ID prefix or exact title
@@ -439,7 +439,7 @@ Options:
 ```text
 Stop a song; keep models loaded (use service stop to exit the service)
 
-Usage: acemusic stop [OPTIONS] [song]
+Usage: songforge stop [OPTIONS] [song]
 
 Arguments:
   [song]  Song ID, unique ID prefix or exact title
@@ -455,7 +455,7 @@ Options:
 ```text
 Resume a paused song
 
-Usage: acemusic resume [OPTIONS] [song]
+Usage: songforge resume [OPTIONS] [song]
 
 Arguments:
   [song]  Song ID, unique ID prefix or exact title
@@ -475,7 +475,7 @@ Options:
 ```text
 Keep a prefix and regenerate the rest
 
-Usage: acemusic retake [OPTIONS] --at <at> <song>
+Usage: songforge retake [OPTIONS] --at <at> <song>
 
 Arguments:
   <song>  Song ID, unique ID prefix or exact title
@@ -497,7 +497,7 @@ Options:
 ```text
 Save a song's audio
 
-Usage: acemusic export [OPTIONS] <song>
+Usage: songforge export [OPTIONS] <song>
 
 Arguments:
   <song>  Song ID, unique ID prefix or exact title
@@ -517,7 +517,7 @@ Options:
 ```text
 Add an audio file to the library
 
-Usage: acemusic upload [OPTIONS] <file>
+Usage: songforge upload [OPTIONS] <file>
 
 Arguments:
   <file>  
@@ -533,7 +533,7 @@ Options:
 ```text
 Change song title or uploaded lyrics/description
 
-Usage: acemusic edit [OPTIONS] <song>
+Usage: songforge edit [OPTIONS] <song>
 
 Arguments:
   <song>  Song ID, unique ID prefix or exact title
@@ -553,7 +553,7 @@ Options:
 ```text
 Check or configure SheetSage2
 
-Usage: acemusic sheetsage2 [OPTIONS] [folder]
+Usage: songforge sheetsage2 [OPTIONS] [folder]
 
 Arguments:
   [folder]  Folder containing SheetSage2/, MERT-v2-FullSong/ and .venv/

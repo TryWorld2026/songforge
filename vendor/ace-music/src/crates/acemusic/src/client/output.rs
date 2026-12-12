@@ -91,12 +91,12 @@ impl Client<'_> {
     pub(super) fn finish(&self, key: &str, status: &str) -> Result<()> {
         match status {
             "paused" => bail!(
-                "Song {} was paused. Continue it with `acemusic resume {}`.",
+                "Song {} was paused. Continue it with `songforge resume {}`.",
                 short(key),
                 short(key)
             ),
             "stopped" => bail!(
-                "Song {} was stopped. What was made is kept: `acemusic export {}`.",
+                "Song {} was stopped. What was made is kept: `songforge export {}`.",
                 short(key),
                 short(key)
             ),

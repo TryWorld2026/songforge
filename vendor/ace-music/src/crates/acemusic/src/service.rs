@@ -95,7 +95,7 @@ impl Service {
                 .build()
                 .send_json(body.unwrap_or(&Value::Null))
         }
-        .with_context(|| format!("could not reach the ACE Music service at {}", self.host))?;
+        .with_context(|| format!("could not reach the songforge service at {}", self.host))?;
         self.check(response, method, path)
     }
 
@@ -153,7 +153,7 @@ impl Service {
             // Something answers, but not as this service does: say whose port it is
             // instead of repeating that program's reply.
             Err(_) if self.explicit && !acemusic::address::is_acemusic(&self.host) => bail!(
-                "{} is answered by another program, not by an ACE Music service. \
+                "{} is answered by another program, not by an songforge service. \
                  Choose a free port with --port or ACEMUSIC_HOST, or leave both unset and one is found.",
                 self.host
             ),
@@ -299,7 +299,7 @@ impl Service {
                 Some("localhost" | "127.0.0.1" | "[::1]" | "::1")
             ) {
                 bail!(
-                    "No ACE Music service answers at {}. Start it there with `acemusic serve`.",
+                    "No songforge service answers at {}. Start it there with `songforge serve`.",
                     self.host
                 );
             }
@@ -312,7 +312,7 @@ impl Service {
                 profile,
             )?);
             if !quiet {
-                eprintln!("Starting ACE Music in the background…");
+                eprintln!("Starting songforge in the background…");
             }
         }
         let started = Instant::now();
@@ -438,7 +438,7 @@ impl Service {
             return Ok(());
         }
         let config = self.call("GET", "/api/service/config", None)
-            .context("Cannot verify the running service configuration; use `acemusic service stop`, then start it again")?;
+            .context("Cannot verify the running service configuration; use `songforge service stop`, then start it again")?;
         for (name, value) in requested {
             // A new output directory may now exist under a symlinked parent
             // (e.g. /tmp on macOS). Compare its resolved path after startup too.
@@ -464,7 +464,7 @@ impl Service {
                 .is_some_and(|(requested, actual)| requested == actual);
             if config[name] != *value && !same_path {
                 bail!(
-                    "The running service does not confirm --{name} {}; use `acemusic service stop`, then start with the requested options",
+                    "The running service does not confirm --{name} {}; use `songforge service stop`, then start with the requested options",
                     value.as_str().unwrap_or_default()
                 );
             }

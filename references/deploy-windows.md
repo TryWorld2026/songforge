@@ -23,7 +23,11 @@ $expect = (Get-Content .\acemusic.zip.sha256 -TotalCount 1).Split(' ')[0].ToUppe
 $actual = (Get-FileHash .\acemusic.zip -Algorithm SHA256).Hash
 if ($expect -ne $actual) { throw "checksum mismatch" }
 Expand-Archive -Force .\acemusic.zip -DestinationPath "$I\bin"
-& "$I\bin\acemusic.exe" --version
+# 发布包里是 acemusic.exe；songforge 用它作为引擎，复制一份改成自己的入口
+if ((Test-Path "$I\bin\acemusic.exe") -and -not (Test-Path "$I\bin\songforge.exe")) {
+    Copy-Item "$I\bin\acemusic.exe" "$I\bin\songforge.exe"
+}
+& "$I\bin\songforge.exe" --version
 ```
 
 ## 2. 定目录（重要）
@@ -54,14 +58,14 @@ $source = if ($ms -gt $hf) { "modelscope" } else { "huggingface" }
 下载（8.55 GB，支持断点续传，重跑即续）：
 
 ```powershell
-& "$I\bin\acemusic.exe" download --source $source --models $M
+& "$I\bin\songforge.exe" download --source $source --models $M
 ```
 
 这一步会把模型目录写进 `settings.json`，后续不用再指定。
 
 ## 4. 装 Python 环境
 
-`acemusic setup` 会用 uv 建一个 Python 3.13 环境，装 torch + vLLM + 一堆 CUDA 库。
+`songforge setup` 会用 uv 建一个 Python 3.13 环境，装 torch + vLLM + 一堆 CUDA 库。
 
 **先测 PyPI 镜像**，官方源在国内经常只有 0.3 MB/s：
 
@@ -87,7 +91,7 @@ $env:ACEMUSIC_RUNTIME_DIR = $R
 $env:UV_DEFAULT_INDEX = "<选中的镜像>"
 $env:UV_CACHE_DIR = "$I\uv-cache"
 $env:NO_PROXY = "*"
-& "$I\bin\acemusic.exe" setup
+& "$I\bin\songforge.exe" setup
 ```
 
 ### 4.1 如果卡在 torch（最常见的坑）
@@ -150,9 +154,9 @@ New-Item -ItemType Directory -Force -Path "D:\amc\inductor", "D:\amc\triton" | O
 ## 7. 启动与验证
 
 ```powershell
-& "$I\bin\acemusic.exe" service start --staged
-& "$I\bin\acemusic.exe" ps --json
-& "$I\bin\acemusic.exe" run "solo piano, 60 BPM" --duration 10 -o "$I\outputs\smoke.flac"
+& "$I\bin\songforge.exe" service start --staged
+& "$I\bin\songforge.exe" ps --json
+& "$I\bin\songforge.exe" run "solo piano, 60 BPM" --duration 10 -o "$I\outputs\smoke.flac"
 ```
 
 看到 `Ready` 和 flac 文件即成功。首次启动会编译 LM，1–20 分钟。
@@ -171,7 +175,7 @@ Windows 上没有 ROCm 的 vLLM 构建，服务会固定用 `--lm-backend nanovl
 
 ```powershell
 $env:ACEMUSIC_PYTHON = "<rocm 环境的 python.exe>"
-& "$I\bin\acemusic.exe" service start
+& "$I\bin\songforge.exe" service start
 ```
 
-`acemusic setup` 在 AMD 卡上会主动停下，这是预期行为，不是坏了。
+`songforge setup` 在 AMD 卡上会主动停下，这是预期行为，不是坏了。

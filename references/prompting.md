@@ -79,7 +79,7 @@ Hey hey hey hey
 
 ```sh
 for s in 1 2 3 4; do
-  acemusic run "$DESC" --duration 120 --seed $s -o "take-$s.flac"
+  songforge run "$DESC" --duration 120 --seed $s -o "take-$s.flac"
 done
 ```
 
@@ -88,7 +88,7 @@ done
 ## 局部重做
 
 ```sh
-acemusic retake <song-id> --at 60    # 保留前 60 秒，重写后面
+songforge retake <song-id> --at 60    # 保留前 60 秒，重写后面
 ```
 
 比整首重来省时间，也更容易保住满意的部分。
@@ -115,10 +115,10 @@ ffmpeg -i track.flac -c:a libmp3lame -b:a 320k -id3v2_version 3 \
 ## 200 个内置示例
 
 ```sh
-acemusic examples                    # 全部
-acemusic examples --language ja      # 按语言
-acemusic examples --style jazz       # 按风格
-acemusic run --example 042 -o demo.flac
+songforge examples                    # 全部
+songforge examples --language ja      # 按语言
+songforge examples --style jazz       # 按风格
+songforge run --example 042 -o demo.flac
 ```
 
 这些示例就是训练时的 caption 风格，是写提示词最好的参照。

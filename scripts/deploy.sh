@@ -21,7 +21,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-BIN="$PREFIX/bin/acemusic"
+BIN="$PREFIX/bin/songforge"
 RUNTIME="$PREFIX/share/acemusic/runtime"
 MODELS="$PREFIX/share/acemusic/models"
 
@@ -37,9 +37,20 @@ say "1/5 安装程序"
 if [ -x "$BIN" ]; then
   echo "已存在: $("$BIN" --version)"
 else
-  curl -fsSL https://github.com/ACE-Music/ACE-Music-V1-Flash/releases/latest/download/install.sh | sh
-  BIN="$(command -v acemusic || echo "$BIN")"
-  echo "已安装: $("$BIN" --version)"
+  FORK="$(cd "$(dirname "$0")/.." && pwd)/vendor/ace-music/target/release/songforge"
+  if [ -x "$FORK" ]; then
+    mkdir -p "$(dirname "$BIN")"
+    cp "$FORK" "$BIN"
+    echo "已安装 fork 构建: $("$BIN" --version)"
+  else
+    curl -fsSL https://github.com/ACE-Music/ACE-Music-V1-Flash/releases/latest/download/install.sh | sh
+    SRC="$(command -v acemusic || true)"
+    if [ -n "$SRC" ]; then
+      mkdir -p "$(dirname "$BIN")"
+      cp "$SRC" "$BIN"
+    fi
+    echo "已安装上游引擎构建（显示名仍是 ACE Music）: $("$BIN" --version)"
+  fi
 fi
 
 say "2/5 目录"
@@ -84,4 +95,4 @@ fi
 
 echo
 echo "完成。试一首："
-echo "  acemusic run \"warm jazz piano, 84 BPM\" --duration 120 -o track.flac"
+echo "  songforge run \"warm jazz piano, 84 BPM\" --duration 120 -o track.flac"

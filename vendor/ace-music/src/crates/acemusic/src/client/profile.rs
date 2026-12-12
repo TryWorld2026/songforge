@@ -58,14 +58,14 @@ fn no_recipe(options: &Value, wanted: Option<&str>) -> String {
         }
     }
     message.push_str(
-        "\nThe weights and the Python environment have to be installed first: `acemusic \
-         download` fetches the weights, and `acemusic setup` prepares the environment. With an \
+        "\nThe weights and the Python environment have to be installed first: `songforge \
+         download` fetches the weights, and `songforge setup` prepares the environment. With an \
          AMD GPU on Windows, prepare the environment as docs/INSTALL.md describes and set \
          ACEMUSIC_PYTHON to its interpreter instead of running setup.",
     );
     message.push_str(
         "\nA service started earlier keeps answering with the code and environment it was \
-         started with: `acemusic service stop`, then run the command again.",
+         started with: `songforge service stop`, then run the command again.",
     );
     message
 }
@@ -103,7 +103,7 @@ fn missing_precision(options: &Value, device: &Value, bits: &str) -> String {
         };
         message.push_str(&format!(
             "\nvLLM reads a checkpoint quantized beforehand, from {folder} in that folder. \
-             Fetch it with `acemusic download --precision {precision}`, then run the command \
+             Fetch it with `songforge download --precision {precision}`, then run the command \
              again."
         ));
     }
@@ -129,7 +129,7 @@ fn environment_note(reported: Option<&str>) -> Option<String> {
     (!same).then(|| {
         format!(
             "The service runs its workers in {reported}, while this checkout would use {}. \
-             `acemusic service stop`, then run the command again.",
+             `songforge service stop`, then run the command again.",
             wanted.display()
         )
     })
@@ -397,7 +397,7 @@ impl Client<'_> {
                 let message = error.to_string();
                 if message.contains("404") || message.eq_ignore_ascii_case("not found") {
                     bail!(
-                        "The service at {} predates performance profiling. Once its current jobs finish, run `acemusic service stop` on that host, then `acemusic profile` with the updated binary. The measured reference is available offline with `acemusic profile --show reference`.",
+                        "The service at {} predates performance profiling. Once its current jobs finish, run `songforge service stop` on that host, then `songforge profile` with the updated binary. The measured reference is available offline with `songforge profile --show reference`.",
                         self.service.host
                     );
                 }
@@ -736,7 +736,7 @@ impl Client<'_> {
                     continue;
                 }
                 Err(error) => return Err(error.context(format!(
-                    "Lost the connection to performance report {id}. Read the saved progress with `acemusic profile --show {id}`"
+                    "Lost the connection to performance report {id}. Read the saved progress with `songforge profile --show {id}`"
                 ))),
             };
             retries = 0;
@@ -800,7 +800,7 @@ mod tests {
         );
         assert!(message.contains("lm-int4"), "{message}");
         assert!(
-            message.contains("acemusic download --precision int4"),
+            message.contains("songforge download --precision int4"),
             "{message}"
         );
         // A backend that quantizes as it loads has no separate checkpoint to download.
@@ -809,7 +809,7 @@ mod tests {
             &json!({"backend": "cpp", "lm": "cpp", "bits": [4]}),
             "8",
         );
-        assert!(!cpp.contains("acemusic download"), "{cpp}");
+        assert!(!cpp.contains("songforge download"), "{cpp}");
         assert!(cpp.contains("(installed: 4)"), "{cpp}");
     }
 
@@ -839,9 +839,9 @@ mod tests {
             "{message}"
         );
         assert!(message.contains("torch 2.14.0, vllm 0.34.0"), "{message}");
-        assert!(message.contains("acemusic download"), "{message}");
+        assert!(message.contains("songforge download"), "{message}");
         // A service from an earlier build would answer with its own environment.
-        assert!(message.contains("acemusic service stop"), "{message}");
+        assert!(message.contains("songforge service stop"), "{message}");
         // A service that does not send the field still gets the plain message.
         let bare = no_recipe(&json!({"devices": []}), Some("pytorch-0"));
         assert!(bare.contains("matches pytorch-0"), "{bare}");

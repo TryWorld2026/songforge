@@ -26,7 +26,7 @@ impl Client<'_> {
         // A check never starts the service: that could install the Python environment.
         if self.service.reachable()?.is_none() {
             bail!(
-                "No ACE Music service answers at {}. Start it with `acemusic service start`, then check SheetSage2.",
+                "No songforge service answers at {}. Start it with `songforge service start`, then check SheetSage2.",
                 self.service.host
             );
         }

@@ -417,7 +417,7 @@ pub fn for_rocm(os: &str, total_bytes: u64, free_bytes: Option<u64>) -> Plan {
     } else {
         vec![
             "The language model runs in vLLM on the ROCm build, and the DiT and audio decoder \
-             on PyTorch; `acemusic setup` installs the ROCm vLLM wheel that docs/INSTALL.md names."
+             on PyTorch; `songforge setup` installs the ROCm vLLM wheel that docs/INSTALL.md names."
                 .to_string(),
             "vLLM scores the released bfloat16 checkpoint from MODELS/lm; a quantized \
              compressed-tensors checkpoint can replace it with --target."
@@ -640,7 +640,7 @@ mod tests {
             for_rocm("windows", 16 << 30, None).precision,
             Precision::Int4
         );
-        // vLLM reads the released checkpoint, which is the only one `acemusic download`
+        // vLLM reads the released checkpoint, which is the only one `songforge download`
         // fetches for ROCm, so its row is bfloat16.
         assert_eq!(for_rocm("linux", 16 << 30, None).precision, Precision::Bf16);
         let notes = for_rocm("windows", 16 << 30, None).notes.join(" ");

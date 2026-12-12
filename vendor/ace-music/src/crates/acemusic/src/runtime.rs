@@ -253,7 +253,7 @@ fn find_uv(root: &Path, progress: &mut impl FnMut(&str)) -> Result<PathBuf> {
             return Ok(candidate);
         }
     }
-    progress("Installing uv for ACE Music (shell configuration stays unchanged)…");
+    progress("Installing uv for songforge (shell configuration stays unchanged)…");
     let extension = if cfg!(windows) { "ps1" } else { "sh" };
     let url = format!("https://astral.sh/uv/{UV_VERSION}/install.{extension}");
     let script = ureq::get(&url)

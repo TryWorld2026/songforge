@@ -1,10 +1,15 @@
 [package]
 name = "acemusic"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2024"
+autobins = false
 license = "Apache-2.0"
 rust-version = "1.89"
-description = "Native command-line client for the ACE Music resident service"
+description = "songforge: songs on this computer (engine based on ACE Music V1 Flash)"
+
+[[bin]]
+name = "songforge"
+path = "src/main.rs"
 
 [dependencies]
 anyhow = "1.0"

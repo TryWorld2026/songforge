@@ -182,8 +182,8 @@ pub fn parser() -> Command {
     ))
     .after_help(concat!(
         "Always starts a detached background service; this client waits for model readiness. ",
-        "Ctrl-C only ends the wait. Use `acemusic serve` for foreground logs and Ctrl-C shutdown. ",
-        "Use `acemusic service stop` to close either mode. ",
+        "Ctrl-C only ends the wait. Use `songforge serve` for foreground logs and Ctrl-C shutdown. ",
+        "Use `songforge service stop` to close either mode. ",
         "Startup flags apply to this launch, not future defaults.",
     ));
     let service = Command::new("service")
@@ -227,8 +227,8 @@ pub fn parser() -> Command {
             .value_parser(value_parser!(u8).range(1..=4)),
         );
 
-    Command::new("acemusic")
-        .about("ACE Music V1 Flash: songs on this computer")
+    Command::new("songforge")
+        .about("songforge: songs on this computer (engine: ACE Music V1 Flash)")
         .disable_help_subcommand(true)
         .disable_version_flag(true)
         .arg(Arg::new("version").long("version").short('V').action(ArgAction::SetTrue))
@@ -236,7 +236,7 @@ pub fn parser() -> Command {
         .subcommand(model_source(client("setup", "Prepare the shared Python environment with uv; does not start models"))
             .arg(flag("with-drafter", "Enable DSpark for the selected LM; prepare the vLLM music drafter locally")))
         .subcommand(client("hardware", "Show this computer's GPU and the launch configuration chosen for it"))
-        .subcommand(client("update", "Check whether a newer release of ACE Music is published"))
+        .subcommand(client("update", "Check whether a newer release of songforge is published"))
         .subcommand(model_source(client("download", "Download the model files this computer's configuration loads"))
             .arg(flag("dry-run", "Show what would be downloaded and stop")))
         .subcommand(serve).subcommand(service).subcommand(run)
@@ -306,7 +306,7 @@ mod tests {
         );
         commands.extend(["service start".into(), "service stop".into()]);
         for command in commands {
-            let mut arguments = vec!["acemusic"];
+            let mut arguments = vec!["songforge"];
             let section = if !command.is_empty() {
                 let name = command.as_str();
                 arguments.extend(name.split_whitespace());

@@ -178,7 +178,7 @@ pub fn markdown(report: &Value) -> String {
     let count = report["suite"]["samples"].as_array().map_or(0, Vec::len);
     let reference = report["id"] == "reference";
     let device = &report["device"];
-    let mut out = String::from("# ACE Music 性能评测\n\n");
+    let mut out = String::from("# songforge 性能评测\n\n");
     let suite = report["suite"]["name"]
         .as_str()
         .unwrap_or("v1 固定时长样本");

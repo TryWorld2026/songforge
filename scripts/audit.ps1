@@ -80,12 +80,15 @@ $gpu = Get-Gpu
 
 $existing = $null
 $candidates = @()
-$cmd = Get-Command acemusic -ErrorAction SilentlyContinue
+$cmd = Get-Command songforge -ErrorAction SilentlyContinue
+if (-not $cmd) { $cmd = Get-Command acemusic -ErrorAction SilentlyContinue }
 if ($cmd) { $candidates += $cmd.Source }
 $userPath = [Environment]::GetEnvironmentVariable('PATH', 'User')
 if ($userPath) {
     foreach ($seg in ($userPath -split ';')) {
-        if ($seg -and (Test-Path (Join-Path $seg 'acemusic.exe'))) { $candidates += (Join-Path $seg 'acemusic.exe') }
+        foreach ($name in @('songforge.exe', 'acemusic.exe')) {
+            if ($seg -and (Test-Path (Join-Path $seg $name))) { $candidates += (Join-Path $seg $name) }
+        }
     }
 }
 $candidates += (Join-Path $env:LOCALAPPDATA 'Programs\acemusic\acemusic.exe')
@@ -134,7 +137,7 @@ $result = [ordered]@{
     gpu = $gpu
     disk = [ordered]@{ target = $TargetDrive; free_gb = $freeGb }
     python = $py; uv = $uv
-    existing = [ordered]@{ acemusic = $existing }
+    existing = [ordered]@{ songforge = $existing }
     network = $net
     verdict = $verdict
     model_source = $modelSource
@@ -165,7 +168,7 @@ if ($gpu) {
 $L.Add("| 内存 | $ramGb GB |")
 $L.Add("| 目标盘剩余 | $freeGb GB |")
 if ($py) { $L.Add("| Python | $py |") } else { $L.Add('| Python | 未安装（安装会自带 3.13） |') }
-if ($existing) { $L.Add("| 已有 acemusic | $existing |") } else { $L.Add('| 已有 acemusic | 无 |') }
+if ($existing) { $L.Add("| 已有 songforge | $existing |") } else { $L.Add('| 已有 songforge | 无 |') }
 $L.Add('')
 $L.Add('## 网络实测（MB/s）')
 $L.Add('')

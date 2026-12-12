@@ -12,7 +12,8 @@ param(
     [int]$SetupTimeoutMinutes = 30,
     [switch]$SkipModels,
     [switch]$SkipSetup,
-    [switch]$SkipVerify
+    [switch]$SkipVerify,
+    [string]$ForkBinary = ''
 )
 
 # 原生程序（uv / acemusic）会往 stderr 写进度，Stop 会把它当致命错误
@@ -20,7 +21,7 @@ $ErrorActionPreference = 'Continue'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 $ProgressPreference = 'SilentlyContinue'
 
-$exe     = Join-Path $InstallDir 'bin\acemusic.exe'
+$exe     = Join-Path $InstallDir 'bin\songforge.exe'
 $models  = Join-Path $InstallDir 'models'
 $runtime = Join-Path $InstallDir 'runtime'
 $outputs = Join-Path $InstallDir 'outputs'
@@ -53,17 +54,26 @@ New-Item -ItemType Directory -Force -Path (Join-Path $InstallDir 'bin'), (Join-P
 if (Test-Path $exe) {
     Info "已存在：$(& $exe --version)"
 } else {
-    $dl = Join-Path $InstallDir 'dl'
-    $zip = Join-Path $dl 'acemusic.zip'
-    $sha = Join-Path $dl 'acemusic.zip.sha256'
-    $base = 'https://github.com/ACE-Music/ACE-Music-V1-Flash/releases/latest/download'
-    & curl.exe -sSL -o $zip "$base/acemusic-windows-amd64.zip"
-    & curl.exe -sSL -o $sha "$base/acemusic-windows-amd64.zip.sha256"
-    $expect = ((Get-Content $sha -TotalCount 1) -split '\s+')[0].ToUpper()
-    $actual = (Get-FileHash $zip -Algorithm SHA256).Hash
-    if ($expect -ne $actual) { throw "checksum mismatch: $expect vs $actual" }
-    Expand-Archive -Force $zip -DestinationPath (Join-Path $InstallDir 'bin')
-    Info "已安装 $(& $exe --version)"
+    # Prefer this fork's build; fall back to the upstream release renamed to songforge.
+    $localFork = if ($ForkBinary) { $ForkBinary } else { Join-Path $PSScriptRoot '..\vendor\ace-music\target\release\songforge.exe' }
+    if ($localFork -and (Test-Path $localFork)) {
+        Copy-Item $localFork $exe -Force
+        Info "已安装 fork 构建 $(& $exe --version)"
+    } else {
+        $dl = Join-Path $InstallDir 'dl'
+        $zip = Join-Path $dl 'acemusic.zip'
+        $sha = Join-Path $dl 'acemusic.zip.sha256'
+        $base = 'https://github.com/ACE-Music/ACE-Music-V1-Flash/releases/latest/download'
+        & curl.exe -sSL -o $zip "$base/acemusic-windows-amd64.zip"
+        & curl.exe -sSL -o $sha "$base/acemusic-windows-amd64.zip.sha256"
+        $expect = ((Get-Content $sha -TotalCount 1) -split '\s+')[0].ToUpper()
+        $actual = (Get-FileHash $zip -Algorithm SHA256).Hash
+        if ($expect -ne $actual) { throw "checksum mismatch: $expect vs $actual" }
+        Expand-Archive -Force $zip -DestinationPath (Join-Path $InstallDir 'bin')
+        $upstream = Join-Path $InstallDir 'bin\acemusic.exe'
+        if ((Test-Path $upstream) -and -not (Test-Path $exe)) { Copy-Item $upstream $exe -Force }
+        Info "已安装上游引擎构建（未找到 vendor 构建，显示名仍是 ACE Music）：$(& $exe --version)"
+    }
 }
 
 # ---------- 2. 环境变量 ----------
@@ -209,5 +219,5 @@ if (-not $SkipVerify) {
 
 Write-Host ''
 Write-Host "完成。直接用：" -ForegroundColor Green
-Write-Host '  acemusic run "warm jazz piano, 84 BPM" --duration 120 -o track.flac'
-Write-Host '  acemusic ps --json'
+Write-Host '  songforge run "warm jazz piano, 84 BPM" --duration 120 -o track.flac'
+Write-Host '  songforge ps --json'

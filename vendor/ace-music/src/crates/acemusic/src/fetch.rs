@@ -403,7 +403,7 @@ pub fn mlx_target(root: &Path, precision: Precision) -> PathBuf {
 ///
 /// An AMD GPU on Linux samples the language model in vLLM, which reads a checkpoint
 /// quantized beforehand (`lm-int4`, `lm-int8`) exactly as it does on an NVIDIA GPU. Without
-/// this, `acemusic download --precision int4` fetched the bfloat16 `lm` there and the
+/// this, `songforge download --precision int4` fetched the bfloat16 `lm` there and the
 /// 4-bit benchmark still had nothing to load. On Windows the captured-graph runtime packs
 /// the released `lm` as it loads, so that folder is the right one at every precision.
 pub fn folder_runtime(runtime: Runtime, os: &str) -> Runtime {

@@ -626,7 +626,7 @@ fn serve_once(options: &ArgMatches) -> Result<i32> {
         .or_else(|| url::Url::parse(&address::from_environment()?).ok()?.port());
     let listener = match named {
         Some(port) => std::net::TcpListener::bind(("127.0.0.1", port)).with_context(|| {
-            format!("Port {port} is in use by another program or another ACE Music service")
+            format!("Port {port} is in use by another program or another songforge service")
         })?,
         None => {
             let mut bound = None;
@@ -637,7 +637,7 @@ fn serve_once(options: &ArgMatches) -> Result<i32> {
                         break;
                     }
                     Err(_) if address::is_acemusic(&address::url(port)) => bail!(
-                        "An ACE Music service is already running at {}",
+                        "An songforge service is already running at {}",
                         address::url(port)
                     ),
                     Err(_) => {

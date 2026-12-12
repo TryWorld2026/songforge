@@ -30,7 +30,7 @@ pub fn extension(kind: &str) -> &str {
 pub fn encode(source: &str, kind: &str) -> Result<Vec<u8>> {
     if source.trim().is_empty() {
         bail!(
-            "This song has no score. Generate with --abc, or use `acemusic score ID` to transcribe it."
+            "This song has no score. Generate with --abc, or use `songforge score ID` to transcribe it."
         );
     }
     if kind == "abc" {

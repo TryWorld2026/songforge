@@ -2,7 +2,7 @@
 name: songforge
 description: 在本机部署并用 ACE Music V1 Flash 生成整首歌（48 kHz 立体声，最长 10 分钟）。当用户想在自己的电脑上做音乐、生成歌曲/配乐/游戏音乐/循环片段/纯器乐，或询问"我的电脑能不能跑本地音乐模型"时使用。包含硬件体检与可行性报告、按机器适配的安装部署、提示词编写、批量变体和成品交付。
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   upstream: https://github.com/ACE-Music/ACE-Music-V1-Flash
   homepage: https://github.com/TryWorld2026/songforge
 ---
@@ -35,8 +35,8 @@ metadata:
 **先看有没有现成的。** 任何一步命中就跳过后续部署：
 
 ```sh
-acemusic --version        # 装了？
-acemusic ps --json        # 服务在跑？readiness=ready 就直接进阶段 3
+songforge --version        # 装了？
+songforge ps --json        # 服务在跑？readiness=ready 就直接进阶段 3
 ```
 
 没有就体检：
@@ -83,9 +83,9 @@ powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -InstallDir D:\AI\ac
 **部署完必须验证三件事**，缺一不可：
 
 ```sh
-acemusic hardware --json     # 1. 配置是否符合预期
-acemusic service start       # 2. 三个模型都能加载（Ready）
-acemusic run "solo piano, 60 BPM" --duration 10 -o smoke.flac   # 3. 真能出声
+songforge hardware --json     # 1. 配置是否符合预期
+songforge service start       # 2. 三个模型都能加载（Ready）
+songforge run "solo piano, 60 BPM" --duration 10 -o smoke.flac   # 3. 真能出声
 ```
 
 第 2 步失败就看 `references/troubleshooting.md`，按错误信息对照处理，**不要重复同一条失败命令**。
@@ -101,7 +101,7 @@ $env:TRITON_CACHE_DIR = '<短路径>\triton'
 ```
 
 - 漏缓存变量 → vLLM 退回 `%USERPROFILE%\.cache`，编译缓存超 260 字符，服务 `readiness=failed`（`lm.log` 里 `WinError 3 ... .cache\vllm`）
-- 漏 `ACEMUSIC_RUNTIME_DIR` → `acemusic run` 会在 `%LOCALAPPDATA%\acemusic` 重新装一套 runtime，看起来像卡住
+- 漏 `ACEMUSIC_RUNTIME_DIR` → `songforge run` 会在 `%LOCALAPPDATA%\acemusic` 重新装一套 runtime，看起来像卡住
 
 ---
 
@@ -112,14 +112,14 @@ $env:TRITON_CACHE_DIR = '<短路径>\triton'
 > 风格 + 乐器 + 人声（或"instrumental"）+ 情绪能量 + 制作质感 + BPM
 
 ```sh
-acemusic run "aggressive hybrid trailer, distorted synth bass, industrial percussion, 150 BPM, high energy" \
+songforge run "aggressive hybrid trailer, distorted synth bass, industrial percussion, 150 BPM, high energy" \
   --duration 120 -o track.flac
 ```
 
 带唱：
 
 ```sh
-acemusic run "warm mandarin indie pop, soft female vocal, fingerpicked guitar, 92 BPM" \
+songforge run "warm mandarin indie pop, soft female vocal, fingerpicked guitar, 92 BPM" \
   --lyrics-file lyrics.txt --duration 180 -o song.flac
 ```
 
@@ -152,7 +152,7 @@ acemusic run "warm mandarin indie pop, soft female vocal, fingerpicked guitar, 9
 
 ```sh
 # 1. 生成时直接存无损母版
-acemusic run "..." --duration 120 -o track.flac
+songforge run "..." --duration 120 -o track.flac
 
 # 2. 导出 320k mp3 并打标签（别人播放器里显示歌名，不是文件名）
 ffmpeg -i track.flac -c:a libmp3lame -b:a 320k -id3v2_version 3 \
@@ -161,10 +161,10 @@ ffmpeg -i track.flac -c:a libmp3lame -b:a 320k -id3v2_version 3 \
 ```
 
 - 3 分钟的 320k mp3 约 7 MB，微信/邮件/网盘都能发
-- 没有 ffmpeg 时：直接 `acemusic run ... -o track.mp3`，或 `acemusic export <id> -o track.mp3`（从曲库导，不重新生成）
+- 没有 ffmpeg 时：直接 `songforge run ... -o track.mp3`，或 `songforge export <id> -o track.mp3`（从曲库导，不重新生成）
 - 不生成网页试听页；直接把文件路径给用户，用系统播放器打开（Windows：`start track.mp3`，macOS：`open track.mp3`）
-- 告诉用户：文件位置、时长、BPM/调性（`acemusic show ID --json` 里有）、以及怎么改
-- 想改局部用 `acemusic retake ID --at 秒数`，不要整首重来
+- 告诉用户：文件位置、时长、BPM/调性（`songforge show ID --json` 里有）、以及怎么改
+- 想改局部用 `songforge retake ID --at 秒数`，不要整首重来
 
 ---
 

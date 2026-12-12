@@ -8,8 +8,13 @@ Apache License 2.0. The upstream license text is at
 vendor/ace-music/LICENSE.
 
 Modifications in vendor/ace-music:
+- The product is renamed to songforge. The binary is songforge.exe
+  and the command line, help text and version output say songforge.
 - src/crates/acemusic/src/daemon/web_files.rs serves no static
   files, so the web page is no longer compiled into the binary.
+- Internal identifiers (the Python package name, ACEMUSIC_* variables
+  and the service identity) remain for compatibility with the engine,
+  its vLLM plugin and existing runtimes.
 
 The ACE Music v1 Flash model weights are not part of this
 repository and are governed by the ACE Music v1 Flash Community

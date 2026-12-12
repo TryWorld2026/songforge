@@ -138,7 +138,7 @@ pub fn latest() -> Result<Found> {
 /// The last check this process made, so that pages opened again do not ask again.
 static LAST: Mutex<Option<Value>> = Mutex::new(None);
 
-/// What a check found, as the service and `acemusic update --json` report it.
+/// What a check found, as the service and `songforge update --json` report it.
 fn report(found: &Result<Found>) -> Value {
     match found {
         Ok(found) => json!({
