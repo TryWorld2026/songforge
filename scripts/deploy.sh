@@ -80,7 +80,7 @@ detect_vram() {
 write_settings() {
   launch="$1"
   if command -v python3 >/dev/null 2>&1; then
-    python3 - "$SETTINGS" "$MODELS" "$OUT" "$launch" <<'PY'
+    if python3 - "$SETTINGS" "$MODELS" "$OUT" "$launch" <<'PY'
 import json
 import pathlib
 import sys
@@ -94,10 +94,13 @@ if launch:
 file.parent.mkdir(parents=True, exist_ok=True)
 file.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 PY
-    return 0
+    then
+      return 0
+    fi
+    echo "python3 合并 $SETTINGS 失败"
   fi
   if [ -f "$SETTINGS" ]; then
-    echo "已有 $SETTINGS，但没有 python3 可合并；跳过写入，不覆盖现有设置"
+    echo "已有 $SETTINGS，无法合并；跳过写入，不覆盖现有设置"
     return 1
   fi
   mkdir -p "$CONFIG_DIR"
@@ -185,6 +188,8 @@ else
 fi
 if write_settings "$LAUNCH"; then
   echo "写入 $SETTINGS"
+elif [ -n "$LAUNCH" ]; then
+  echo "警告：staged 配置没有写进 $SETTINGS，小显存机器可能 OOM，请手工检查"
 fi
 
 if [ "$SKIP_VERIFY" = "0" ]; then
