@@ -6,7 +6,7 @@
 
 set -eu
 
-DOCS="README.md SKILL.md"
+DOCS="README.md README.en.md SKILL.md"
 for f in references/*.md; do
   if [ -f "$f" ]; then DOCS="$DOCS $f"; fi
 done
