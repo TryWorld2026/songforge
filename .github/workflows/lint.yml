@@ -99,3 +99,46 @@ jobs:
       - name: 发布包安装冒烟
         shell: pwsh
         run: pwsh -File tests/deploy-windows-smoke.ps1
+
+  release-smoke:
+    name: release package smoke
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: 从 releases/latest 安装并验证
+        shell: pwsh
+        run: |
+          # 在干净的 runner 上验证真正发出去的包：校验和、包内文件、命令能否运行。
+          # 不下模型、不起服务（runner 没有 GPU）。
+          $ErrorActionPreference = 'Stop'
+          $base = 'https://github.com/TryWorld2026/songforge/releases/latest/download'
+          $asset = 'songforge-windows-x86_64.zip'
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+          & curl.exe -fsSL --retry 3 -o "release/$asset" "$base/$asset"
+          & curl.exe -fsSL --retry 3 -o "release/$asset.sha256" "$base/$asset.sha256"
+          $expect = ((Get-Content "release/$asset.sha256" -TotalCount 1) -split '\s+')[0].ToUpper()
+          $actual = (Get-FileHash "release/$asset" -Algorithm SHA256).Hash
+          if ($expect -ne $actual) { throw "checksum mismatch: $expect vs $actual" }
+          Expand-Archive -Force "release/$asset" -DestinationPath release/x
+          foreach ($f in @('songforge.exe', 'LICENSE', 'NOTICE',
+                           'licenses/ACE-Music-V1-Flash-Apache-2.0.txt',
+                           'licenses/ACE-Music-v1-Flash-Community-License.txt')) {
+            if (-not (Test-Path "release/x/$f")) { throw "包内缺少 $f" }
+          }
+          $exe = 'release/x/songforge.exe'
+          $version = (& $exe --version | Out-String)
+          if ($LASTEXITCODE -ne 0) { throw 'version 退出码非零' }
+          if ($version -notmatch 'songforge' -or $version -notmatch 'acemusic\.ai') {
+            throw "version 输出不符合预期: $version"
+          }
+          if ((& $exe --help | Out-String) -notmatch 'acemusic\.ai') { throw 'help 输出缺少 acemusic.ai' }
+          $hardware = (& $exe hardware --json | Out-String)
+          if ($LASTEXITCODE -ne 0) { throw 'hardware 退出码非零' }
+          $null = $hardware | ConvertFrom-Json
+          $ps = (& $exe ps --json | Out-String)
+          if ($LASTEXITCODE -ne 0) { throw 'ps 退出码非零' }
+          $state = $ps | ConvertFrom-Json
+          Write-Host "version: $($version.Trim())"
+          Write-Host "ps: running=$($state.running)"
+          Write-Host '发布包冒烟通过'
