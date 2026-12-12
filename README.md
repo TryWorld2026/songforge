@@ -84,8 +84,10 @@ references/
   troubleshooting.md         错误 → 原因 → 修法
 scripts/
   audit.ps1 / audit.sh       体检，输出 JSON + Markdown
-  deploy.ps1 / deploy.sh     按体检结果适配部署
-  torch-mirror.ps1 / .sh     国内网络下换 PyTorch 轮子源
+  deploy.ps1 / deploy.sh     按本机实测的源与显存选参数部署
+  batch.ps1 / batch.py       JSONL 清单批量出歌
+  torch-mirror.ps1           国内网络下换 PyTorch 轮子源（仅 Windows）
+  check-doc-refs.sh          文档引用的脚本必须存在（CI 用）
 vendor/
   ace-music/                 上游源码（Apache-2.0，git subtree，已移除内嵌网页层）
 ```

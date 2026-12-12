@@ -74,7 +74,7 @@ sh scripts/audit.sh --drive "$HOME"
 - `references/deploy-linux.md`
 - 网络慢、镜像选择、PyTorch 轮子下不动：`references/network.md`
 
-一键脚本（会读体检结果自动选源和参数）：
+一键脚本（自己重新测速选源，并按本机显存写 `settings.json`；不读体检 JSON）：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -InstallDir D:\AI\acemusic
@@ -102,6 +102,8 @@ $env:TRITON_CACHE_DIR = '<短路径>\triton'
 
 - 漏缓存变量 → vLLM 退回 `%USERPROFILE%\.cache`，编译缓存超 260 字符，服务 `readiness=failed`（`lm.log` 里 `WinError 3 ... .cache\vllm`）
 - 漏 `ACEMUSIC_RUNTIME_DIR` → `songforge run` 会在 `%LOCALAPPDATA%\acemusic` 重新装一套 runtime，看起来像卡住
+
+macOS / Linux 上 `deploy.sh` 会把 `ACEMUSIC_RUNTIME_DIR` 写进 `~/.config/acemusic/env.sh` 并在启动文件里追加加载行，新开的交互终端会自动带上；agent 用非交互 shell 时仍要自己带一次：`. ~/.config/acemusic/env.sh`
 
 ---
 

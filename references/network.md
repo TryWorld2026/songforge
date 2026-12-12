@@ -60,6 +60,8 @@ torch / torchvision / torchaudio 的 Windows cu130 轮子**不在 PyPI**，在 `
 
 改 lock 前先备份：`uv.lock` → `uv.lock.orig`。升级客户端后 lock 会被重建，需要重做一次。
 
+macOS / Linux 没有对应脚本：那边 torch 走 PyPI，`deploy.sh` 按测速选镜像即可，不做轮子替换。
+
 ## 代理
 
 - Windows 的系统代理（`HKCU\...\Internet Settings`）会被 uv/curl 部分继承
