@@ -1,16 +1,49 @@
 # songforge
 
+[![release](https://img.shields.io/github/v/release/TryWorld2026/songforge)](https://github.com/TryWorld2026/songforge/releases/latest)
+[![license](https://img.shields.io/github/license/TryWorld2026/songforge)](LICENSE)
 [![lint](https://github.com/TryWorld2026/songforge/actions/workflows/lint.yml/badge.svg)](https://github.com/TryWorld2026/songforge/actions/workflows/lint.yml)
+[![platform](https://img.shields.io/badge/platform-Windows%20x86__64%20prebuilt-2EA44F)](https://github.com/TryWorld2026/songforge/releases/latest)
 
-**songforge：在本机把一句描述变成一整首歌。**
+**把一句话变成本机生成的整首歌。**
 
-引擎基于 [ACE Music](https://acemusic.ai) V1 Flash（Apache-2.0），产品、CLI 和交付流程是 songforge 自己的。
+**Turn one sentence into a full song — on your own machine.**
 
-一个给 AI agent 用的 skill（也适合人直接读）：先体检你的机器，出可行性报告；能跑就按你的硬件适配部署；装好后直接用自然语言生成音乐。
+songforge 是给 AI agent 用的本地音乐生成 skill + CLI：先体检你的机器、出可行性报告，能跑就按硬件适配部署，然后用自然语言出歌。引擎是 [ACE Music](https://acemusic.ai) V1 Flash（Apache-2.0），产品、CLI 和交付流程是 songforge 自己的。
+
+songforge is an agent skill + CLI for local music generation: it audits your machine, reports what is feasible, adapts the install to your hardware, then makes songs from plain language. The engine is [ACE Music](https://acemusic.ai) V1 Flash (Apache-2.0); the product, CLI and delivery flow are songforge's own.
 
 > 48 kHz 立体声 · 最长 10 分钟 · 30 种语言演唱 · 纯本地推理
+>
+> 48 kHz stereo · up to 10 minutes · vocals in 30 languages · fully local inference
 
 只做 **skill + CLI**：不启用 ACE Music 自带的网页界面，也不生成网页试听页，交付的是音频文件。
+
+Skill and CLI only: the ACE Music web interface is never started, no web preview page is produced, and you get audio files.
+
+## 三步上手 · Quick start
+
+1. **装成 skill · Install it as a skill**（Claude Code / Codex / OpenCode 都认 SKILL.md · all three read SKILL.md）
+
+   ```sh
+   git clone https://github.com/TryWorld2026/songforge.git ~/.agents/skills/songforge
+   ```
+
+2. **体检 · Audit** — 对 agent 说 · ask your agent:
+
+   > 帮我看看这台电脑能不能跑本地音乐模型
+   >
+   > Can this machine run a local music model?
+
+3. **出歌 · Make a song**
+
+   > 装一下，然后做一首赛博朋克风的
+   >
+   > Install it, then make a cyberpunk track.
+
+Windows x86_64 有预编译包（v0.2.3 起），`deploy.ps1` 会优先装它；macOS / Linux 暂无预编译，部署会回落上游构建。
+
+Prebuilt Windows x86_64 binaries since v0.2.3, which `deploy.ps1` installs first; macOS and Linux have no prebuilt build yet, so the deploy scripts fall back to the upstream build.
 
 ---
 
@@ -24,22 +57,6 @@
 - `uv sync --frozen` 会忽略 `--find-links`，直接按 lock 里的 URL 下载，换源无效
 
 songforge 把这些做成**条件触发的适配逻辑**：体检测出来才处理，网络好、显存大的机器完全不受影响。
-
-## 快速开始
-
-把这个仓库装成 skill（Claude Code / Codex / OpenCode 都认 SKILL.md）：
-
-```sh
-git clone https://github.com/TryWorld2026/songforge.git ~/.agents/skills/songforge
-```
-
-然后跟 agent 说：
-
-> 帮我看看这台电脑能不能跑本地音乐模型
-
-agent 会跑体检、出报告。确认能跑之后：
-
-> 装一下，然后做一首赛博朋克风的
 
 ## 手动用（不走 agent）
 
