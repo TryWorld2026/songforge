@@ -31,6 +31,9 @@ jobs:
       LABEL: upstream-drift
     steps:
       - uses: actions/checkout@v5
+        with:
+          # 要用导入提交算“我们改过哪些文件”，浅克隆里没有那个提交。
+          fetch-depth: 0
 
       - name: 对比上游
         env:
