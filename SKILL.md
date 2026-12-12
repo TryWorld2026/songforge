@@ -1,0 +1,164 @@
+---
+name: songforge
+description: 在本机部署并用 ACE Music V1 Flash 生成整首歌（48 kHz 立体声，最长 10 分钟）。当用户想在自己的电脑上做音乐、生成歌曲/配乐/游戏音乐/循环片段/纯器乐，或询问"我的电脑能不能跑本地音乐模型"时使用。包含硬件体检与可行性报告、按机器适配的安装部署、提示词编写、批量变体和成品交付。
+metadata:
+  version: "1.0.0"
+  upstream: https://github.com/ACE-Music/ACE-Music-V1-Flash
+  homepage: https://github.com/TryWorld2026/songforge
+---
+
+# songforge
+
+在本机跑 ACE Music V1 Flash：一句描述 → 一整首歌。旋律、和声、编曲、人声、混音一起生成。
+
+## 铁律
+
+- **先体检再动手。** 没有报告就不下载任何东西。模型 8.5–13 GB，装错了是纯浪费。
+- **不写死路径和参数。** 这台机器的目录、显存、网络和用户那台不一样，所有配置都从体检结果推出来。
+- **不承诺质量。** 这是"编曲完成度"，不是母带完成度；人声能唱但不等于歌手。
+- **模型权重有独立许可证**（ACE Music Community License），商用前让用户自己确认，不要替用户下结论。
+
+## 三个阶段
+
+```
+体检 → 报告 → [GO?] → 部署 → 验证 → 生成 → 交付
+                  ↓
+                [NO-GO] → 报告 + 替代方案，结束
+```
+
+---
+
+## 阶段 1 · 体检
+
+**先看有没有现成的。** 任何一步命中就跳过后续部署：
+
+```sh
+acemusic --version        # 装了？
+acemusic ps --json        # 服务在跑？readiness=ready 就直接进阶段 3
+```
+
+没有就体检：
+
+```powershell
+# Windows
+powershell -ExecutionPolicy Bypass -File scripts/audit.ps1 -TargetDrive D
+```
+
+```sh
+# macOS / Linux
+sh scripts/audit.sh --drive "$HOME"
+```
+
+脚本给两份输出：JSON（给程序）和 Markdown（给人）。按 `references/report-template.md` 写成报告文件（默认 `songforge-report.md`），放在用户当前目录。
+
+判定阈值见 `references/audit.md`。三档：
+
+| 结论 | 典型配置 | 部署策略 |
+|---|---|---|
+| **GO** | NVIDIA ≥10 GB · Apple 统一内存 ≥18 GB · AMD ≥12 GB | 正常流式部署 |
+| **GO (staged)** | NVIDIA 8 GB · Apple 16 GB | 强制 `--staged`，音频显存预算调到 6–7 GB |
+| **NO-GO** | 显存 <8 GB 且非统一内存 · 磁盘 <20 GB · 内存 <16 GB | 只出报告，给在线版或换机建议 |
+
+报告必须回答四个问题：**能不能跑 / 用什么配置 / 大概多慢 / 卡在哪**。
+
+---
+
+## 阶段 2 · 部署
+
+按操作系统读对应文档，照做，不要凭记忆改参数：
+
+- `references/deploy-windows.md`
+- `references/deploy-macos.md`
+- `references/deploy-linux.md`
+- 网络慢、镜像选择、PyTorch 轮子下不动：`references/network.md`
+
+一键脚本（会读体检结果自动选源和参数）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -InstallDir D:\AI\acemusic
+```
+
+**部署完必须验证三件事**，缺一不可：
+
+```sh
+acemusic hardware --json     # 1. 配置是否符合预期
+acemusic service start       # 2. 三个模型都能加载（Ready）
+acemusic run "solo piano, 60 BPM" --duration 10 -o smoke.flac   # 3. 真能出声
+```
+
+第 2 步失败就看 `references/troubleshooting.md`，按错误信息对照处理，**不要重复同一条失败命令**。
+
+---
+
+## 阶段 3 · 生成
+
+写提示词的完整方法在 `references/prompting.md`。最小可用公式：
+
+> 风格 + 乐器 + 人声（或"instrumental"）+ 情绪能量 + 制作质感 + BPM
+
+```sh
+acemusic run "aggressive hybrid trailer, distorted synth bass, industrial percussion, 150 BPM, high energy" \
+  --duration 120 -o track.flac
+```
+
+带唱：
+
+```sh
+acemusic run "warm mandarin indie pop, soft female vocal, fingerpicked guitar, 92 BPM" \
+  --lyrics-file lyrics.txt --duration 180 -o song.flac
+```
+
+歌词用段落标签：
+
+```
+[Verse 1 - Soft Female Vocal, Guitar Only]
+...
+[Chorus - Full Band, Stacked Harmonies]
+...
+```
+
+关键参数：
+
+| 参数 | 作用 | 默认 |
+|---|---|---|
+| `--duration` | 目标秒数，上限 600 | 模型自定 |
+| `--seed` | 复现/变体 | 随机 |
+| `--lyrics-file` | 歌词文件 | 无（器乐） |
+| `--cover SONG` | 用已有歌的旋律换风格 | — |
+| `--abc` | 先写乐谱再生成 | 关 |
+
+**批量出变体**：同一条描述换 4–6 个 `--seed` 并行跑（服务串行执行，排队即可），挑一个再精修。
+
+---
+
+## 阶段 4 · 交付
+
+1. 转一份 mp3 方便试听：`ffmpeg -i out.flac -b:a 160k out.mp3`（没有 ffmpeg 就交 flac）
+2. 需要网页试听就做一个本地播放页（波形 + 播放器），比丢一个文件路径有用
+3. 告诉用户：文件位置、时长、BPM/调性（`acemusic show ID --json` 里有）、以及怎么改
+4. 想改局部用 `acemusic retake ID --at 秒数`，不要整首重来
+
+---
+
+## 常见判断
+
+| 用户说 | 你要做的 |
+|---|---|
+| "做一首 XX 风格的" | 阶段 3，先问时长和人声（没说的话默认 2 分钟器乐） |
+| "我电脑能跑吗" | 阶段 1，只出报告，不装 |
+| "装一下" | 阶段 1 → 2，装完必须跑验证三件事 |
+| "太慢了" | 看体检报告的瓶颈，考虑 `--staged`、降精度、缩短时长 |
+| "不像" | 改描述里的具体乐器/制作词，别加形容词堆砌；见 prompting.md |
+
+## 参考文件
+
+| 文件 | 内容 |
+|---|---|
+| `references/audit.md` | 体检项、阈值、判定逻辑 |
+| `references/report-template.md` | 报告模板 |
+| `references/deploy-windows.md` | Windows 部署全流程与坑 |
+| `references/deploy-macos.md` | Apple silicon / MLX |
+| `references/deploy-linux.md` | Linux / NVIDIA / AMD |
+| `references/network.md` | 镜像选择、测速、PyTorch 轮子、代理 |
+| `references/prompting.md` | 提示词写法、段落标签、参数覆盖 |
+| `references/troubleshooting.md` | 错误 → 原因 → 修法 |

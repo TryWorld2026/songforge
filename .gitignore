@@ -1,0 +1,6 @@
+*.log
+songforge-report.md
+models/
+runtime/
+outputs/
+.DS_Store

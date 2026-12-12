@@ -1,0 +1,93 @@
+# songforge
+
+**在本机跑 ACE Music V1 Flash，一句描述生成一整首歌。**
+
+一个给 AI agent 用的 skill（也适合人直接读）：先体检你的机器，出可行性报告；能跑就按你的硬件适配部署；装好后直接用自然语言生成音乐。
+
+> 48 kHz 立体声 · 最长 10 分钟 · 30 种语言演唱 · 纯本地推理
+
+---
+
+## 为什么需要它
+
+上游项目 [ACE-Music-V1-Flash](https://github.com/ACE-Music/ACE-Music-V1-Flash) 本身很完整，但在真实机器上落地会撞上几堵墙：
+
+- 8 GB 显卡按默认配置会 **OOM**，必须开 `--staged` 并调高音频显存预算
+- Windows 上 vLLM 的编译缓存路径会 **超过 MAX_PATH**，引擎直接退出
+- 国内网络下 Hugging Face 只有 0.4 MB/s，PyTorch 的 cu130 轮子也一样，13 GB 模型能下一天
+- `uv sync --frozen` 会忽略 `--find-links`，直接按 lock 里的 URL 下载，换源无效
+
+songforge 把这些做成**条件触发的适配逻辑**：体检测出来才处理，网络好、显存大的机器完全不受影响。
+
+## 快速开始
+
+把这个仓库装成 skill（Claude Code / Codex / OpenCode 都认 SKILL.md）：
+
+```sh
+git clone https://github.com/TryWorld2026/songforge.git ~/.agents/skills/songforge
+```
+
+然后跟 agent 说：
+
+> 帮我看看这台电脑能不能跑本地音乐模型
+
+agent 会跑体检、出报告。确认能跑之后：
+
+> 装一下，然后做一首赛博朋克风的
+
+## 手动用（不走 agent）
+
+```powershell
+# Windows
+powershell -ExecutionPolicy Bypass -File scripts/audit.ps1 -TargetDrive D
+powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -InstallDir D:\AI\acemusic
+```
+
+```sh
+# macOS / Linux
+sh scripts/audit.sh --drive "$HOME"
+sh scripts/deploy.sh --prefix "$HOME/.local"
+```
+
+## 硬件门槛
+
+| 配置 | 结论 | 说明 |
+|---|---|---|
+| NVIDIA ≥ 10 GB | GO | 流式，边写边播 |
+| NVIDIA 8 GB | GO (staged) | 模型轮流上显存，慢一些但能出歌 |
+| Apple 统一内存 ≥ 18 GB | GO | MLX 后端 |
+| Apple 16 GB | GO (staged) | 需要更多磁盘余量 |
+| AMD ≥ 12 GB | GO | Linux 走 ROCm vLLM，Windows 走 nanovllm |
+| 纯 CPU | 勉强 | 有 cpp 后端，但慢到不实用 |
+| 显存 < 8 GB | NO-GO | 出报告，建议在线版 |
+
+磁盘：模型 8.5–13 GB，加环境约 20 GB。内存建议 ≥ 16 GB。
+
+## 仓库结构
+
+```
+SKILL.md                     agent 读的主流程（三阶段）
+references/
+  audit.md                   体检项与阈值
+  report-template.md         可行性报告模板
+  deploy-windows.md          Windows 全流程 + 坑
+  deploy-macos.md            Apple silicon / MLX
+  deploy-linux.md            Linux / NVIDIA / AMD
+  network.md                 镜像、测速、PyTorch 轮子、代理
+  prompting.md               提示词写法
+  troubleshooting.md         错误 → 原因 → 修法
+scripts/
+  audit.ps1 / audit.sh       体检，输出 JSON + Markdown
+  deploy.ps1 / deploy.sh     按体检结果适配部署
+  torch-mirror.ps1 / .sh     国内网络下换 PyTorch 轮子源
+```
+
+## 许可证
+
+本仓库代码 **MIT**。
+
+ACE Music V1 Flash 的**模型权重**另有许可证（[ACE Music Community License](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE)），上游代码是 Apache-2.0。商用前请自行确认。
+
+## 致谢
+
+模型与上游程序来自 [ACE-Music](https://github.com/ACE-Music/ACE-Music-V1-Flash)：looped transformer（Qwen3.5 2B）、DSpark 草稿模型、DiT + 卷积解码器。
