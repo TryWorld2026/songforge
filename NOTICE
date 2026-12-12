@@ -15,6 +15,13 @@ Modifications in vendor/ace-music:
 - The version and help output also show the address acemusic.ai, as
   the Community License Agreement requires of a product without a
   graphical interface.
+- src/crates/acemusic/src/client/output.rs and
+  src/crates/acemusic/src/args.rs save a 320k MP3 share copy next to
+  the master by default; it is skipped for an MP3 master, when the
+  master is written to standard output, or with --no-share.
+- src/crates/acemusic/src/daemon/store.rs answers an empty page
+  instead of a missing-file error when a queued song has no events
+  file yet, so a client can wait through a backlog.
 - Internal identifiers (the Python package name, ACEMUSIC_* variables
   and the service identity) remain for compatibility with the engine,
   its vLLM plugin and existing runtimes.
