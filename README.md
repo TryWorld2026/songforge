@@ -150,9 +150,9 @@ python scripts/batch.py prompts.jsonl --out-dir ~/music
 
 ## 许可证
 
-本仓库代码 **MIT**。
+本仓库代码 **Apache-2.0**（与 `vendor/ace-music` 里的上游代码相同）。
 
-ACE Music V1 Flash 的**模型权重**另有许可证（[ACE Music Community License](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE)），上游代码是 Apache-2.0。商用前请自行确认。
+ACE Music V1 Flash 的**模型权重**另有许可证（[ACE Music Community License](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE)），不在仓库和发布包里，部署时由用户自行下载。商用前请自行确认。
 
 ## 致谢
 
