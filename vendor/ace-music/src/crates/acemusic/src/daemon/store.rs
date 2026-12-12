@@ -359,7 +359,13 @@ impl Store {
 
     pub fn events(&self, id: &str, since: u64) -> Result<Vec<Value>> {
         self.get(id)?;
-        let file = File::open(self.root.join(id).join("events.jsonl"))?;
+        let path = self.root.join(id).join("events.jsonl");
+        // A queued song has no events file yet; the client should see an empty page,
+        // not a missing-file error, so it can wait through a backlog.
+        if !path.is_file() {
+            return Ok(Vec::new());
+        }
+        let file = File::open(path)?;
         let mut events = Vec::new();
         for line in BufReader::new(file).lines() {
             let mut event: Value = serde_json::from_str(&line?)?;

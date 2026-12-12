@@ -111,10 +111,31 @@ git subtree pull --prefix vendor/ace-music upstream main --squash
 ## 命令行
 
 ```sh
+# 一条命令出两个文件：track.flac 母版 + track.mp3（320k 分享版）
 songforge run "solo piano, 72 BPM, melancholic" --duration 120 -o track.flac
+
 songforge ps --json
 songforge service start --staged
 ```
+
+批量出歌用 JSONL 清单，一行一首：
+
+```json
+{"description":"solo piano, 72 BPM","duration":120,"seed":123,"name":"piano-01"}
+{"description":"synthwave, 100 BPM","duration":180,"name":"synth-01"}
+```
+
+```powershell
+# Windows
+powershell -ExecutionPolicy Bypass -File scripts/batch.ps1 -Manifest prompts.jsonl -OutDir D:\AI\music
+```
+
+```sh
+# macOS / Linux
+python scripts/batch.py prompts.jsonl --out-dir ~/music
+```
+
+每首保存 flac + mp3，结果写 `results.jsonl`（id、时长、seed、路径、错误）。
 
 内部仍沿用上游的 Python 包名和 `ACEMUSIC_*` 环境变量，这是为了不破坏模型加载、vLLM 插件和已有运行时；用户可见的命令、帮助和版本都是 songforge。
 

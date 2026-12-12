@@ -281,6 +281,7 @@ Options:
       --score-format <score-format>  Score export format; defaults to score extension, otherwise abc [possible values: abc, midi, musicxml]
   -o, --output <output>              Audio file; '-' writes binary stdout
       --format <format>              Audio format; defaults to output extension, otherwise flac [possible values: flac, mp3, wav]
+      --no-share                     Save only the master; do not also write a 320k MP3 next to it
       --example <example>            Built-in example number or saved prompt ID
       --duration <duration>          Seconds, capped at 600 (model decides when omitted)
       --seed <seed>                  Sampling seed; replay also depends on backend and concurrency
@@ -467,6 +468,7 @@ Options:
       --score-format <score-format>  Score export format; defaults to score extension, otherwise abc [possible values: abc, midi, musicxml]
   -o, --output <output>              Audio file; '-' writes binary stdout
       --format <format>              Audio format; defaults to output extension, otherwise flac [possible values: flac, mp3, wav]
+      --no-share                     Save only the master; do not also write a 320k MP3 next to it
   -h, --help                         Print help
 ```
 
@@ -487,6 +489,7 @@ Options:
       --score-format <score-format>  Score export format; defaults to score extension, otherwise abc [possible values: abc, midi, musicxml]
   -o, --output <output>              Audio file; '-' writes binary stdout
       --format <format>              Audio format; defaults to output extension, otherwise flac [possible values: flac, mp3, wav]
+      --no-share                     Save only the master; do not also write a 320k MP3 next to it
       --at <at>                      Seconds to keep
       --seed <seed>                  New sampling seed
   -h, --help                         Print help
@@ -509,6 +512,7 @@ Options:
       --score-format <score-format>  Score export format; defaults to score extension, otherwise abc [possible values: abc, midi, musicxml]
   -o, --output <output>              Audio file; '-' writes binary stdout
       --format <format>              Audio format; defaults to output extension, otherwise flac [possible values: flac, mp3, wav]
+      --no-share                     Save only the master; do not also write a 320k MP3 next to it
   -h, --help                         Print help
 ```
 

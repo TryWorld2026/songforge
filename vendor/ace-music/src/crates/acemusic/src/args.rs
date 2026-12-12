@@ -49,6 +49,10 @@ fn audio(command: Command) -> Command {
             )
             .value_parser(["flac", "mp3", "wav"]),
         )
+        .arg(flag(
+            "no-share",
+            "Save only the master; do not also write a 320k MP3 next to it",
+        ))
 }
 
 fn service_options(command: Command) -> Command {

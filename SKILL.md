@@ -142,21 +142,41 @@ songforge run "warm mandarin indie pop, soft female vocal, fingerpicked guitar, 
 | `--cover SONG` | 用已有歌的旋律换风格 | — |
 | `--abc` | 先写乐谱再生成 | 关 |
 
-**批量出变体**：同一条描述换 4–6 个 `--seed` 并行跑（服务串行执行，排队即可），挑一个再精修。
+**批量出歌**：写 JSONL 清单，一行一首；脚本逐首调用 CLI，自动存 flac + mp3，并写结果清单。
+
+```json
+{"description":"solo piano, 72 BPM","duration":120,"seed":123,"name":"piano-01"}
+{"description":"synthwave, 100 BPM","lyrics":"[Verse]\n...","duration":180,"name":"synth-01"}
+```
+
+```powershell
+# Windows
+powershell -ExecutionPolicy Bypass -File scripts/batch.ps1 -Manifest prompts.jsonl -OutDir D:\AI\music
+```
+
+```sh
+# macOS / Linux
+python scripts/batch.py prompts.jsonl --out-dir ~/music
+```
+
+输出：`<OutDir>\<name>.flac`、`<OutDir>\<name>.mp3`、`<OutDir>\results.jsonl`。服务串行执行，脚本按顺序提交；失败会记进结果清单并继续下一首。
 
 ---
 
 ## 阶段 4 · 交付
 
-**默认交两份：flac 母版 + mp3 分享版。**
+**默认交两份：flac 母版 + mp3 分享版。** `songforge run` 生成后会自动在母版旁边写一份 320k mp3（`--no-share` 关闭），JSON 结果里的 `share` 字段就是路径。
 
 ```sh
-# 1. 生成时直接存无损母版
+# 一条命令，两个文件：track.flac + track.mp3
 songforge run "..." --duration 120 -o track.flac
+```
 
-# 2. 导出 320k mp3 并打标签（别人播放器里显示歌名，不是文件名）
+需要自定义 ID3 标签（歌名、作者）时，再对母版跑一次 ffmpeg：
+
+```sh
 ffmpeg -i track.flac -c:a libmp3lame -b:a 320k -id3v2_version 3 \
-  -metadata title="歌名" -metadata artist="作者" -metadata comment="ACE Music V1 Flash" \
+  -metadata title="歌名" -metadata artist="作者" -metadata comment="songforge" \
   track.mp3
 ```
 

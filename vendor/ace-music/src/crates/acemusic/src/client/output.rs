@@ -88,6 +88,16 @@ impl Client<'_> {
             .into_owned())
     }
 
+    /// Save the 320k MP3 share copy next to the master, unless disabled or the master is MP3.
+    pub(super) fn save_share(&self, key: &str, audio: &str, kind: &str) -> Result<Option<String>> {
+        if kind == "mp3" || audio == "-" || self.flag("no-share") {
+            return Ok(None);
+        }
+        let share = Path::new(audio).with_extension("mp3");
+        let saved = self.save_audio(key, &share.to_string_lossy(), "mp3")?;
+        Ok(Some(saved))
+    }
+
     pub(super) fn finish(&self, key: &str, status: &str) -> Result<()> {
         match status {
             "paused" => bail!(
@@ -109,6 +119,7 @@ impl Client<'_> {
             self.say(format!("  ↓ Exporting {}…", kind.to_uppercase()));
         }
         let path = self.save_audio(key, &output, &kind)?;
+        let share = self.save_share(key, &path, &kind)?;
         let saved_score = self.save_song_score(&song, &path)?;
         if path != "-" {
             let mut result = json!({
@@ -120,7 +131,14 @@ impl Client<'_> {
                 "plan": song["plan"],
                 "seed": song["seed"],
             });
+            if let Some(share) = &share {
+                result["share"] = json!(share);
+            }
             let text = Self::export_result(&mut result, &path, saved_score);
+            let text = match &share {
+                Some(share) => format!("{text}\nShare  {share}"),
+                None => text,
+            };
             self.emit(&result, text)?;
         }
         Ok(())
@@ -189,10 +207,18 @@ impl Client<'_> {
         let song = self.details(&key)?;
         let (output, kind) = self.audio_target(string(&song["title"]), &key)?;
         let path = self.save_audio(&key, &output, &kind)?;
+        let share = self.save_share(&key, &path, &kind)?;
         let saved_score = self.save_song_score(&song, &path)?;
         if path != "-" {
             let mut result = json!({"id":key,"file":path,"format":kind});
+            if let Some(share) = &share {
+                result["share"] = json!(share);
+            }
             let text = Self::export_result(&mut result, &path, saved_score);
+            let text = match &share {
+                Some(share) => format!("{text}\nShare  {share}"),
+                None => text,
+            };
             self.emit(&result, text)?;
         }
         Ok(())
