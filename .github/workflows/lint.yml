@@ -72,3 +72,20 @@ jobs:
             }
           }
           if ($failed) { exit 1 }
+
+      - name: 必须带 UTF-8 BOM
+        shell: pwsh
+        run: |
+          # 没有 BOM 时，Windows 中文系统上的 PowerShell 5.1 按 ANSI 码页读脚本，
+          # 中文字符的尾字节会吃掉闭合引号，脚本直接解析失败。
+          $failed = $false
+          Get-ChildItem scripts/*.ps1 | ForEach-Object {
+            $head = [System.IO.File]::ReadAllBytes($_.FullName)[0..2]
+            if ($head[0] -eq 0xEF -and $head[1] -eq 0xBB -and $head[2] -eq 0xBF) {
+              Write-Host "ok  $($_.Name)"
+            } else {
+              Write-Host "::error file=$($_.Name)::缺少 UTF-8 BOM"
+              $failed = $true
+            }
+          }
+          if ($failed) { exit 1 }
