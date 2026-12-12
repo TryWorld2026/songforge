@@ -1,0 +1,46 @@
+name: build
+
+# 只构建和打包，不发布。发布要人工确认后单独执行。
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  windows:
+    name: windows cli
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Rust 工具链
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: 编译 CLI
+        working-directory: vendor/ace-music
+        run: cargo build --release --locked
+
+      - name: 确认能运行
+        shell: pwsh
+        run: |
+          $exe = 'vendor/ace-music/target/release/songforge.exe'
+          & $exe --version
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: 打包
+        shell: pwsh
+        run: |
+          $exe = 'vendor/ace-music/target/release/songforge.exe'
+          $zip = 'songforge-windows-x86_64.zip'
+          Compress-Archive -Force -Path $exe -DestinationPath $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          "$hash  $zip" | Set-Content -Path "$zip.sha256" -Encoding ASCII
+          Get-ChildItem $zip, "$zip.sha256" | Select-Object Name, Length
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: songforge-windows-x86_64
+          path: |
+            songforge-windows-x86_64.zip
+            songforge-windows-x86_64.zip.sha256
