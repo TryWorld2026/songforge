@@ -12,7 +12,7 @@ Below, `$I` is the install root (for example `D:\AI\acemusic`), `$M` is the mode
 
 ## 1. Install the CLI
 
-Since v0.2.3 songforge ships a prebuilt Windows x86_64 release package (CLI-only, no embedded web layer); install that first:
+songforge ships a prebuilt Windows x86_64 release package (CLI-only, no embedded web layer); install that first:
 
 ```powershell
 $I = "D:\AI\acemusic"

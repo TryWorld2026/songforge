@@ -12,7 +12,7 @@
 
 ## 1. 装 CLI
 
-songforge 自 v0.2.3 起有 Windows x86_64 的预编译发布包（CLI-only，不内嵌网页层），优先装它：
+songforge 有 Windows x86_64 的预编译发布包（CLI-only，不内嵌网页层），优先装它：
 
 ```powershell
 $I = "D:\AI\acemusic"

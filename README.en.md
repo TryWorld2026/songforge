@@ -33,7 +33,7 @@ Skill and CLI only: the ACE Music web interface is never started, no web preview
 
    > Install it, then make a cyberpunk track.
 
-Prebuilt Windows x86_64 binaries since v0.2.3, which `deploy.ps1` installs first; macOS and Linux have no prebuilt build yet, so the deploy scripts fall back to the upstream build.
+Prebuilt Windows x86_64 binaries, which `deploy.ps1` installs first (the latest release, verified by sha256); macOS and Linux have no prebuilt build yet, so the deploy scripts fall back to the upstream build.
 
 ---
 
@@ -172,11 +172,13 @@ Render a song from the library into a player-style MP4 (title card, fingerprint 
 python scripts/render-video.py <song id, prefix or exact title> -o out.mp4
 ```
 
-It needs numpy, Pillow and ffmpeg; the songforge runtime already has the first two. The palette, the waveform in the logo and the fingerprint ring all come from the song's own cover and audio, so every video looks different.
+It needs numpy, Pillow and ffmpeg; the songforge runtime already has the first two.
+
+Every visual parameter is derived from the song itself: tempo sets the number and thickness of the fingerprint bars (48 at 60 BPM, 141 at 188 BPM), brightness sets the density of the background waves and the bar highlights, the round cover is cropped onto the subject of the cover, the palette and the logo waveform come from the cover and audio, and the background waves follow the spectrum every frame. So every video looks different, not just a different colour. `--draft` renders a 1280x720, 15 fps preview so you can check a long song before the full render.
 
 The engine does not provide per-line lyric timestamps, so subtitle timing is an estimate based on line length. For exact alignment, put a `lyrics.lrc` in the library folder `versions/<song id>/` (or pass `--lrc FILE`); `--export-lrc out.lrc` writes the estimate as an LRC you can correct by hand and feed back with `--lrc`.
 
-The songforge build in this repo (since v0.2.4) also has a `songforge video <song>` subcommand that takes a subset of the script's options: `--output`, `--fps`, `--size`, `--title-card`, `--still`.
+The songforge build in this repo also has a `songforge video <song>` subcommand that takes a subset of the script's options: `--output`, `--fps`, `--size`, `--title-card`, `--still`.
 
 ## License
 

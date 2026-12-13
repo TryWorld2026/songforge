@@ -14,7 +14,7 @@ The engine is [ACE Music](https://acemusic.ai) V1 Flash (Apache-2.0); the model 
 - **Never hard-code paths or parameters.** Directories, VRAM and network differ between machines; everything is derived from the audit.
 - **Do not promise quality.** This is arrangement completeness, not mastering; the vocals can sing but are not a singer.
 - **The model weights have their own licence** (ACE Music Community License). Let the user confirm the terms before commercial use; do not decide for them.
-- **Which build gets installed depends on the platform.** A local fork build wins; otherwise Windows installs songforge's own release package (since v0.2.3, verified by sha256), while macOS / Linux fall back to the upstream ACE Music release, renamed — it still reports itself as ACE Music and embeds the web layer. Report what `songforge --version` actually prints.
+- **Which build gets installed depends on the platform.** A local fork build wins; otherwise Windows installs songforge's own release package (verified by sha256), while macOS / Linux fall back to the upstream ACE Music release, renamed — it still reports itself as ACE Music and embeds the web layer. Report what `songforge --version` actually prints.
 - **Stay inside the verified scope.** The Windows release package, the install branch and song generation have been verified, and the release package has been checked on a clean CI runner (install, checksum, basic commands); the download → service → generation chain has not been run end to end on a fresh Windows machine. The macOS / Linux deploy scripts have only been exercised by CI stub tests. Answer "can it run?" within that scope; do not claim three verified platforms.
 
 ## Four phases
@@ -182,7 +182,7 @@ ffmpeg -i track.flac -c:a libmp3lame -b:a 320k -id3v2_version 3 \
 - A 3-minute 320k mp3 is about 7 MB, small enough for chat apps, email and cloud drives
 - Without ffmpeg: run `songforge run ... -o track.mp3`, or `songforge export <id> -o track.mp3` (export from the library, no regeneration)
 - No web preview page: give the user the file path and let them open it in the system player (Windows: `start track.mp3`, macOS: `open track.mp3`)
-- With a fork build or a release package since v0.2.4, `songforge video <song>` renders the song into an MP4 (optional; it takes a subset of the script's options, see the README)
+- With a fork build or a songforge release package, `songforge video <song>` renders the song into an MP4 (optional; it takes a subset of the script's options, see the README)
 - Tell the user: where the file is, how long it is, the BPM and key (`songforge show ID --json` has them), and how to change it
 - To change one part, use `songforge retake ID --at <seconds>` instead of regenerating the whole song
 

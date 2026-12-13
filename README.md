@@ -33,7 +33,7 @@ songforge 是给 AI agent 用的本地音乐生成 skill + CLI：先体检你的
 
    > 装一下，然后做一首赛博朋克风的
 
-Windows x86_64 有预编译包（v0.2.3 起），`deploy.ps1` 会优先装它；macOS / Linux 暂无预编译，部署会回落上游构建。
+Windows x86_64 有预编译包，`deploy.ps1` 会优先装它（装的是最新发布，校验 sha256）；macOS / Linux 暂无预编译，部署会回落上游构建。
 
 ---
 
@@ -172,11 +172,13 @@ python scripts/batch.py prompts.jsonl --out-dir ~/music
 python scripts/render-video.py <歌曲 ID、前缀或完整标题> -o out.mp4
 ```
 
-需要 numpy、Pillow 和 ffmpeg；songforge 自带的 Python 环境里前两者都有。配色、logo 里的波形和声纹环都取自这首歌自己的封面与音频，所以每首歌的视频都不一样。
+需要 numpy、Pillow 和 ffmpeg；songforge 自带的 Python 环境里前两者都有。
+
+画面参数都从这首歌自己的数据推出来：速度决定声纹环的柱子数和粗细（60 BPM 48 根、188 BPM 141 根），亮度决定背景波纹的密度和柱子高光，圆封面跟着封面的主体裁，配色和 logo 里的波形取自封面与音频，背景波纹每帧跟着频谱变。所以每首歌的视频都不一样，不只是换个颜色。`--draft` 出 1280×720、15 fps 的预览档，长歌先看效果再出正式档。
 
 引擎不提供逐行歌词时间，字幕时间是按字数估算的。要精确对齐：在曲库目录 `versions/<歌曲 ID>/` 放一个 `lyrics.lrc`（或用 `--lrc FILE`）；`--export-lrc out.lrc` 会把估算值写成 LRC，手改后再用 `--lrc` 渲染。
 
-仓库构建的 songforge（v0.2.4 起）还有 `songforge video <歌曲>` 子命令，参数是脚本的子集：`--output`、`--fps`、`--size`、`--title-card`、`--still`。
+仓库构建的 songforge 还有 `songforge video <歌曲>` 子命令，参数是脚本的子集：`--output`、`--fps`、`--size`、`--title-card`、`--still`。
 
 ## 许可证
 

@@ -23,7 +23,7 @@ metadata:
 - **不写死路径和参数。** 这台机器的目录、显存、网络和用户那台不一样，所有配置都从体检结果推出来。
 - **不承诺质量。** 这是"编曲完成度"，不是母带完成度；人声能唱但不等于歌手。
 - **模型权重有独立许可证**（ACE Music Community License），商用前让用户自己确认，不要替用户下结论。
-- **装到的是哪个构建，取决于平台。** 本地有 fork 构建时优先用它；否则 Windows 装 songforge 自己的发布包（v0.2.3 起，校验 sha256），macOS / Linux 回落上游 ACE Music 发布包并改名——显示名仍是 ACE Music，且内嵌网页层。交付时按 `songforge --version` 的实际输出说。
+- **装到的是哪个构建，取决于平台。** 本地有 fork 构建时优先用它；否则 Windows 装 songforge 自己的发布包（校验 sha256），macOS / Linux 回落上游 ACE Music 发布包并改名——显示名仍是 ACE Music，且内嵌网页层。交付时按 `songforge --version` 的实际输出说。
 - **按验证范围说话。** Windows 的发布包、安装分支和出歌验证过，其中发布包还在干净的 CI runner 上验证了安装、校验和与基本命令；但下模型 → 起服务 → 出歌这条链路没有在全新的 Windows 机器上跑过一遍。macOS / Linux 的部署脚本只有 CI 桩测试，没有真机证据。用户问"能不能跑"时按这个范围答，不要说成三平台都验证过。
 
 ## 四个阶段
@@ -191,7 +191,7 @@ ffmpeg -i track.flac -c:a libmp3lame -b:a 320k -id3v2_version 3 \
 - 3 分钟的 320k mp3 约 7 MB，微信/邮件/网盘都能发
 - 没有 ffmpeg 时：直接 `songforge run ... -o track.mp3`，或 `songforge export <id> -o track.mp3`（从曲库导，不重新生成）
 - 不生成网页试听页；直接把文件路径给用户，用系统播放器打开（Windows：`start track.mp3`，macOS：`open track.mp3`）
-- 装了 fork 构建或 v0.2.4 起的发布包时，可以用 `songforge video <歌曲>` 把这首歌渲染成 MP4（可选；参数是脚本的子集，见 README）
+- 装了 fork 构建或 songforge 发布包时，可以用 `songforge video <歌曲>` 把这首歌渲染成 MP4（可选；参数是脚本的子集，见 README）
 - 告诉用户：文件位置、时长、BPM/调性（`songforge show ID --json` 里有）、以及怎么改
 - 想改局部用 `songforge retake ID --at 秒数`，不要整首重来
 
