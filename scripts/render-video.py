@@ -29,7 +29,7 @@ import tempfile
 import urllib.request
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 SR = 48000
 WIN, HOP = 4096, 480
@@ -394,11 +394,22 @@ class Renderer:
         gd = ImageDraw.Draw(grad)
         for x in range(self.px0, self.px1 + 1, 4):
             gd.line([x, self.py1 + 12, x, self.py1 - int(320 * scale)],
-                    fill=mix(self.P, self.S, (x - self.px0) / (self.px1 - self.px0)) + (80,), width=4)
+                    fill=mix(self.P, self.S, (x - self.px0) / (self.px1 - self.px0)) + (255,), width=4)
         area = Image.new('L', img.size, 0)
         ImageDraw.Draw(area).polygon(front + [(self.px1, self.py1 + 10), (self.px0, self.py1 + 10)], fill=255)
+        # 向下渐隐：光晕贴着最前那条线往下 150 px，铺到卡片底部就淡出，不留色块
+        ramp = Image.new('L', img.size, 0)
+        rd = ImageDraw.Draw(ramp)
+        top = min(p[1] for p in front)
+        bottom = self.py1 + 12
+        band = min(int(150 * scale), max(bottom - top, 1))
+        steps = 40
+        for i in range(steps):
+            y0 = top + band * i / steps
+            y1 = top + band * (i + 1) / steps
+            rd.rectangle([0, y0, img.size[0], y1], fill=int(115 * (1 - i / steps) ** 1.5))
         fill_layer = Image.new('RGBA', img.size, (0, 0, 0, 0))
-        fill_layer.paste(grad, (0, 0), area)
+        fill_layer.paste(grad, (0, 0), ImageChops.multiply(area, ramp))
         img.paste(fill_layer, (0, 0), fill_layer)
         for i in range(len(front) - 1):
             col = mix(self.P, self.S, i / (len(front) - 1))
