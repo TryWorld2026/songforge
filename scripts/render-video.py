@@ -307,8 +307,45 @@ class Renderer:
         self.subtitle = ' · '.join(parts)
         self.caption = plan.get('caption') or meta.get('caption') or ''
         self.lyrics, self.lyric_sections = parse_lyrics(meta.get('lyrics'))
+        self.freqs = np.fft.rfftfreq(WIN, 1 / SR)
+        self.xs = np.geomspace(50.0, 16000.0, 320)
+        self._plan_traits()
         self._plan_intensity()
         self._build_static()
+
+    # ---------- 这首歌自己的参数 ----------
+    def _plan_traits(self) -> None:
+        """从这首歌的数据推出画面参数，不同的歌画面不一样：
+        速度决定声纹环的柱子数和粗细，亮度决定背景波纹的密度和柱子高光，
+        封面的主体位置决定圆封面裁哪里。"""
+        bpm = self.bpm or 120.0
+        self.bars = int(min(max(round(bpm * 0.75), 48), 160))
+        self.bar_width = 5.0 if bpm < 90 else (4.0 if bpm < 140 else 3.0)
+
+        mags, step = [], max(len(self.audio) // 24, 1)
+        for start in range(0, max(len(self.audio) - WIN, 1), step):
+            chunk = self.audio[start:start + WIN]
+            if len(chunk) == WIN:
+                mags.append(np.abs(np.fft.rfft(chunk * np.hanning(WIN))))
+        spec = np.mean(mags, axis=0) if mags else np.zeros(len(self.freqs))
+        band = (self.freqs >= 80) & (self.freqs <= 8000)
+        power = spec[band] ** 2                       # 按能量算质心：低频重的歌偏暗，亮的歌偏亮
+        centroid = float((self.freqs[band] * power).sum() / (power.sum() + 1e-9))
+        self.brightness = min(max(math.log2(max(centroid, 80.0) / 80.0) / math.log2(100.0), 0.0), 1.0)
+        self.field_lines = int(round(8 + 18 * self.brightness))
+        self.highlight = 0.12 + 0.5 * self.brightness
+
+        small = np.asarray(self.cover.resize((64, 64))).astype(np.float32) / 255.0
+        lum = small @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+        weight = np.abs(lum - lum.mean()) + small.max(axis=2) - small.min(axis=2)
+        weight = np.clip(weight - np.percentile(weight, 60), 0.0, None)
+        if float(weight.sum()) > 0:
+            grid = np.mgrid[0:64, 0:64].astype(np.float32)
+            focus = (float((grid[1] * weight).sum() / weight.sum()) / 63.0,
+                     float((grid[0] * weight).sum() / weight.sum()) / 63.0)
+        else:
+            focus = (0.5, 0.5)
+        self.cover_focus = (min(max(focus[0], 0.0), 1.0), min(max(focus[1], 0.0), 1.0))
 
     # ---------- helpers ----------
     def envelope(self, n: int) -> list:
@@ -394,10 +431,13 @@ class Renderer:
         W, H = self.W, self.H
         scale = W / 1920
         self.scale = scale
-        self.freqs = np.fft.rfftfreq(WIN, 1 / SR)
-        self.xs = np.geomspace(50.0, 16000.0, 320)
-        bg = self.cover.resize((H, H)).crop((0, 0, W, H)).filter(ImageFilter.GaussianBlur(140))
-        img = Image.eval(bg, lambda v: int(v * 0.30)).convert('RGB')
+        # 背景：把封面放大到铺满整帧再模糊（按高度缩放会在右侧缺一块）
+        ratio = max(W / self.cover.width, H / self.cover.height)
+        big = self.cover.resize((math.ceil(self.cover.width * ratio), math.ceil(self.cover.height * ratio)),
+                                Image.LANCZOS)
+        left, top = (big.width - W) // 2, (big.height - H) // 2
+        bg = big.crop((left, top, left + W, top + H)).filter(ImageFilter.GaussianBlur(140))
+        img = Image.eval(bg, lambda v: int(v * 0.42)).convert('RGB')
         amb = Image.new('RGBA', (W, H), (0, 0, 0, 0))
         ImageDraw.Draw(amb).ellipse([W * 0.47, -H * 0.24, W * 1.22, H * 0.59], fill=self.S + (52,))
         amb = amb.filter(ImageFilter.GaussianBlur(170))
@@ -420,27 +460,58 @@ class Renderer:
         self._draw_logo(d, self.logo_y, scale, x_right=self.logo_right, bars=False)
 
         # 环形声纹的几何：圆心、半径；标题、副标题、说明文字在它下面居中（每帧贴，入场时滑入）
-        self.ring_cx, self.ring_cy, self.ring_r = W // 2, int(410 * scale), int(250 * scale)
+        self.ring_cx, self.ring_cy, self.ring_r = W // 2, int(385 * scale), int(235 * scale)
         self.ring_env = self.envelope(96)
-        self.title_rows = [(self._text_img(self.title, max(int(44 * scale), 18), 'semibold'), int(716 * scale), 245),
-                           (self._text_img(self.subtitle, max(int(20 * scale), 11)), int(760 * scale), 150)]
+        self.title_rows = [(self._text_img(self.title, max(int(46 * scale), 18), 'semibold'), int(684 * scale), 245),
+                           (self._text_img(self.subtitle, max(int(19 * scale), 11)), int(724 * scale), 150)]
         if not self.lyrics and self.caption:
             note = self.caption
             limit = W - int(240 * scale)
-            while len(note) > 4 and pick_font(note, max(int(16 * scale), 9)).getlength(note) > limit:
+            while len(note) > 4 and pick_font(note, max(int(18 * scale), 9)).getlength(note) > limit:
                 note = note[:-1]
             if note != self.caption:
                 note = note[:-1] + '…'
-            self.title_rows.append((self._text_img(note, max(int(16 * scale), 9)), int(794 * scale), 120))
+            self.title_rows.append((self._text_img(note, max(int(18 * scale), 9)), int(786 * scale), 120))
+
+        # 圆封面：窗口跟着封面的主体走，主体越靠边窗口越小，窗口外用边缘像素补
         side = int(self.ring_r * 0.84)
         self.cover_morph = int(560 * scale) / side      # 标题卡上的大封面缩成环心里的圆封面
+        size = self.cover.size[0]
+        reach = max(abs(self.cover_focus[0] - 0.5), abs(self.cover_focus[1] - 0.5))
+        window = int(2 * max(min(0.42, 0.5 - reach), 0.22) * size)
+        pad = size // 2
+        canvas = Image.fromarray(np.pad(np.asarray(self.cover), ((pad, pad), (pad, pad), (0, 0)), mode='edge'))
+        cx, cy = int(self.cover_focus[0] * size + pad - window / 2), int(self.cover_focus[1] * size + pad - window / 2)
         cmask = Image.new('L', (side * 4, side * 4), 0)
         ImageDraw.Draw(cmask).ellipse([0, 0, side * 4 - 1, side * 4 - 1], fill=255)
-        self.cover_round = self.cover.resize((side, side), Image.LANCZOS).convert('RGBA')
+        self.cover_round = canvas.crop((cx, cy, cx + window, cy + window)).resize((side, side), Image.LANCZOS)
+        self.cover_round = self.cover_round.convert('RGBA')
         self.cover_round.putalpha(cmask.resize((side, side), Image.BOX))
         halo = Image.new('RGBA', (int(side * 2.4), int(side * 2.4)), (0, 0, 0, 0))
         ImageDraw.Draw(halo).ellipse([side * 0.45, side * 0.45, side * 1.95, side * 1.95], fill=self.P + (150,))
         self.cover_halo = halo.filter(ImageFilter.GaussianBlur(side * 0.2))
+
+        # 环底：中心深、边缘透的径向渐变，环像浮在暗处，而不是贴在一块黑盘上
+        span = int(self.ring_r * 2.2)
+        yy, xx = np.mgrid[0:span, 0:span].astype(np.float32)
+        dist = np.sqrt((xx - span / 2) ** 2 + (yy - span / 2) ** 2) / (self.ring_r * 1.05)
+        self.ring_disc = Image.new('RGBA', (span, span), (8, 8, 12, 0))
+        self.ring_disc.putalpha(Image.fromarray((np.clip(1.0 - dist, 0.0, 1.0) ** 0.8 * 200).astype(np.uint8)))
+
+        # 背景波纹的遮罩：环附近、上下边缘和文字区淡出，不抢前景
+        yy, xx = np.mgrid[0:H // 2, 0:W // 2].astype(np.float32)
+        cx, cy, r = self.ring_cx / 2, self.ring_cy / 2, self.ring_r / 2
+        radial = np.clip((np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) - r * 1.08) / (r * 0.45), 0.0, 1.0)
+        edges = np.clip(np.minimum(yy, H // 2 - yy) / (H * 0.09), 0.0, 1.0)
+        zone = np.clip(np.maximum(np.abs(xx - W / 4) / (W * 0.17), np.abs(yy - H * 0.3675) / (H * 0.085)) - 1.0,
+                       0.0, 1.0)
+        self.field_mask = Image.fromarray((radial * edges * (0.2 + 0.8 * zone) * 255).astype(np.uint8))
+
+        shadow = Image.new('RGBA', (int(160 * scale), int(160 * scale)), (0, 0, 0, 0))
+        ImageDraw.Draw(shadow).ellipse([int(30 * scale), int(42 * scale), int(130 * scale), int(142 * scale)],
+                                       fill=(0, 0, 0, 150))
+        self.button_shadow = shadow.filter(ImageFilter.GaussianBlur(14 * scale))
+
         self.particle_sprites = {}
         for size in range(3, 10):
             n = size * 4 + 1
@@ -472,14 +543,14 @@ class Renderer:
 
     # ---------- static helpers ----------
     def _grade(self, img: Image.Image) -> Image.Image:
-        """背景调色：暗部偏冷、亮部偏主色，再加一点对比。"""
+        """背景调色：暗部偏冷、亮部偏主色；整体略微提亮，不把暗部压成纯黑。"""
         arr = np.asarray(img).astype(np.float32) / 255.0
         lum = arr @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
         shadow = np.array(self.S, dtype=np.float32) / 255.0 * 0.35
         light = np.array(self.P, dtype=np.float32) / 255.0 * 0.55
         tint = shadow * (1.0 - lum)[..., None] + light * lum[..., None]
-        arr = arr * 0.80 + tint * 0.20
-        arr = np.clip((arr - 0.5) * 1.08 + 0.5, 0.0, 1.0)
+        arr = arr * 0.82 + tint * 0.18
+        arr = np.clip(arr * 1.05 + 0.012, 0.0, 1.0)
         return Image.fromarray((arr * 255.0).astype(np.uint8))
 
     def _vector_layer(self, w, h, draw_fn, ss=4):
@@ -494,8 +565,8 @@ class Renderer:
         yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
         nx, ny = (xx - W / 2) / (W / 2), (yy - H / 2) / (H / 2)
         r = np.sqrt(nx * nx * 0.85 + ny * ny)
-        alpha = np.clip((r - 0.55) / 0.75, 0.0, 1.0) ** 1.6 * 150.0
-        bottom = np.clip((yy - H * 0.80) / (H * 0.20), 0.0, 1.0) ** 1.5 * 90.0
+        alpha = np.clip((r - 0.72) / 0.60, 0.0, 1.0) ** 1.8 * 110.0
+        bottom = np.clip((yy - H * 0.86) / (H * 0.14), 0.0, 1.0) ** 1.5 * 60.0
         layer = Image.new('RGBA', (W, H), (0, 0, 0, 0))
         layer.putalpha(Image.fromarray(np.maximum(alpha, bottom).astype(np.uint8)))
         return layer
@@ -650,12 +721,17 @@ class Renderer:
         self._flush(img, layer, self.logo_box)
 
     def _controls(self, img, st, cx, cy, alpha=1.0):
-        """播放控件：按钮随节拍脉动。"""
+        """播放控件：按钮随节拍脉动；切歌键的三角尖朝外。"""
         scale, beat = self.scale, st['beat']
+        if alpha > 0.05:
+            shadow = self.button_shadow
+            img.paste(shadow, (int(cx - shadow.size[0] / 2), int(cy - shadow.size[1] / 2)),
+                      shadow.getchannel('A').point(lambda v: int(v * alpha)))
         cbox = (int(cx - 150 * scale), int(cy - 60 * scale), int(cx + 150 * scale), int(cy + 60 * scale))
         layer, ld = self._layer(cbox)
         r = 44 * scale * (1.0 + 0.06 * beat)
         ld.ellipse([cx - r, cy - r, cx + r, cy + r], fill=self.P + (255,))
+        ld.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(255, 255, 255, 46))
         ld.rounded_rectangle([cx - 13 * scale, cy - 16 * scale, cx - 4 * scale, cy + 16 * scale],
                              radius=3, fill=(20, 20, 22, 255))
         ld.rounded_rectangle([cx + 4 * scale, cy - 16 * scale, cx + 13 * scale, cy + 16 * scale],
@@ -663,8 +739,8 @@ class Renderer:
         side = int(150 + 70 * beat)
         for sgn in (-1, 1):
             x = cx + sgn * 112 * scale
-            ld.polygon([(x + sgn * 12 * scale, cy - 13 * scale), (x + sgn * 12 * scale, cy + 13 * scale),
-                        (x - sgn * 8 * scale, cy)], fill=self.WHITE + (side,))
+            ld.polygon([(x - sgn * 2 * scale, cy - 13 * scale), (x - sgn * 2 * scale, cy + 13 * scale),
+                        (x + sgn * 12 * scale, cy)], fill=self.WHITE + (side,))
             ld.rounded_rectangle([x + sgn * 16 * scale - 2, cy - 13 * scale,
                                   x + sgn * 16 * scale + 2, cy + 13 * scale], radius=2, fill=self.WHITE + (side,))
         if alpha < 0.999:
@@ -720,36 +796,59 @@ class Renderer:
         img.paste(cur, (px, cy - height // 2 + dy), cur)
 
     def _ring_sculpture(self, img, t, st, k=1.0, cover_scale=1.0, cover_dy=0):
-        """环形声纹：圆形封面外一圈整首歌的指纹，再外一圈实时频谱。k 是入场进度。"""
+        """环形声纹：圆封面外一圈整首歌的指纹（柱子数和粗细跟速度走），再外一圈随频谱起伏的波纹环。
+        k 是入场进度。"""
         cx, cy, R = self.ring_cx, self.ring_cy + cover_dy, self.ring_r
         grow = min(k, 1.0)
+        if grow > 0.02:                             # 环底：中心深、边缘透
+            disc = self.ring_disc
+            if grow < 0.999:
+                side = max(int(disc.size[0] * grow), 2)
+                disc = disc.resize((side, side), Image.BILINEAR)
+            img.paste(disc, (int(cx - disc.size[0] / 2), int(cy - disc.size[1] / 2)), disc)
         box = (int(cx - R - 12), int(cy - R - 12), int(cx + R + 12), int(cy + R + 12))
         layer, ld = self._layer(box)
-        ld.ellipse([cx - R * grow, cy - R * grow, cx + R * grow, cy + R * grow], fill=(10, 10, 14, int(150 * grow)))
-        ld.ellipse([cx - R * grow, cy - R * grow, cx + R * grow, cy + R * grow],
-                   outline=(255, 255, 255, int(30 * grow)))
-        n = len(self.ring_env)
+        ld.ellipse([cx - R, cy - R, cx + R, cy + R], outline=(255, 255, 255, int(26 * grow)))
+
+        n = self.bars
+        env = np.interp(np.linspace(0.0, 1.0, n), np.linspace(0.0, 1.0, len(self.ring_env)), self.ring_env)
         live = np.interp(np.linspace(0, len(st['bands']) - 1, n), np.arange(len(st['bands'])), st['bands'])
         live = live / (float(live.max()) + 1e-9)
-        r0 = R * 0.62
+        r0 = R * 0.60
+        width = self.bar_width * self.scale
+        cap = width / 2
         for i in range(n):
             ang = 2 * math.pi * (i / n - t / self.dur) - math.pi / 2
-            length = (0.55 * self.ring_env[i] + 0.45 * live[i]) * (0.35 + 1.0 * st['drive']) + 0.3 * st['boost']
-            r1 = r0 + R * (0.26 + 0.12 * st['intensity']) * min(length, 1.45) * k
-            ld.line([cx + r0 * math.cos(ang), cy + r0 * math.sin(ang),
-                     cx + r1 * math.cos(ang), cy + r1 * math.sin(ang)],
-                    fill=mix(self.P, self.S, i / n) + (int(120 + 135 * st['intensity']),), width=3)
-        ld.ellipse([cx - 5, cy - r0 - 12, cx + 5, cy - r0 - 2], fill=(255, 255, 255, int(230 * grow)))
-        m = 72
-        inner = np.interp(np.linspace(0, len(st['bands']) - 1, m), np.arange(len(st['bands'])), st['bands'])
-        inner = inner / (float(inner.max()) + 1e-9)
+            length = (0.55 * env[i] + 0.45 * live[i]) * (0.35 + 1.0 * st['drive']) + 0.3 * st['boost']
+            reach = R * (0.26 + 0.12 * st['intensity']) * min(length, 1.45) * k
+            if reach < 1.5:
+                continue
+            cos, sin = math.cos(ang), math.sin(ang)
+            x0, y0, x1, y1 = cx + r0 * cos, cy + r0 * sin, cx + (r0 + reach) * cos, cy + (r0 + reach) * sin
+            base = mix(self.P, self.S, i / n)
+            alpha = int(120 + 135 * st['intensity'])
+            ld.line([x0, y0, x1, y1], fill=base + (alpha,), width=width)
+            ld.ellipse([x1 - cap, y1 - cap, x1 + cap, y1 + cap], fill=base + (alpha,))     # 圆头
+            inner = r0 + reach * 0.42                                                          # 内端更亮
+            ld.line([x0, y0, cx + inner * cos, cy + inner * sin],
+                    fill=mix(base, self.WHITE, self.highlight) + (235,), width=max(width - 1.5, 1))
+        ld.ellipse([cx - 9, cy - r0 - 16, cx + 9, cy - r0 + 2], fill=self.WHITE + (int(60 * grow),))
+        ld.ellipse([cx - 4, cy - r0 - 11, cx + 4, cy - r0 - 3], fill=self.WHITE + (int(235 * grow),))
+
+        m = 240                                   # 波纹环：半径跟着实时频谱起伏
+        wave = np.interp(np.linspace(0, len(st['bands']) - 1, m), np.arange(len(st['bands'])), st['bands'])
+        wave = np.convolve(np.concatenate((wave[-10:], wave, wave[:10])), np.ones(21) / 21, mode='valid')
+        wave = wave / (float(wave.max()) + 1e-9)
         ri = R * 0.50
-        for i in range(m):
+        pts = []
+        for i in range(m + 1):
             ang = 2 * math.pi * i / m - math.pi / 2
-            r1 = ri + R * 0.13 * inner[i] * (0.5 + 0.9 * st['intensity']) * k
-            ld.line([cx + ri * math.cos(ang), cy + ri * math.sin(ang),
-                     cx + r1 * math.cos(ang), cy + r1 * math.sin(ang)], fill=self.WHITE + (int(190 * grow),), width=3)
+            r1 = ri + R * 0.055 * wave[i % m] * (0.5 + 0.9 * st['intensity']) * k
+            pts.append((cx + r1 * math.cos(ang), cy + r1 * math.sin(ang)))
+        ld.line(pts, fill=mix(self.S, self.WHITE, 0.35) + (int(70 * grow),), width=7)
+        ld.line(pts, fill=mix(self.P, self.WHITE, 0.6) + (int(230 * grow),), width=2)
         self._flush(img, layer, box)
+
         # 封面：外圈一层随电平的光晕，封面随节拍轻微呼吸
         halo = self.cover_halo
         hk = (0.2 + 0.8 * st['drive']) * grow
@@ -761,6 +860,25 @@ class Renderer:
         if side != cover.size[0]:
             cover = cover.resize((side, side), Image.BILINEAR)
         img.paste(cover, (int(cx - side / 2), int(cy - side / 2)), cover)
+
+    def _sound_field(self, img, t, st):
+        """背景波纹：每条线跟一个频段走，低音动下面的线，高音动上面的线；线数跟这首歌的亮度走。"""
+        W, H = self.W, self.H
+        w, h = W // 2, H // 2
+        layer = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+        d = ImageDraw.Draw(layer, 'RGBA')
+        n = self.field_lines
+        top = float(st['bands'].max()) + 1e-9
+        xs = np.arange(-20, w + 21, 12)
+        for i in range(n):
+            amp = min(float(st['bands'][int((len(st['bands']) - 1) * i / max(n - 1, 1))]) / top, 1.0)
+            y0 = h * (0.90 - 0.78 * i / max(n - 1, 1))
+            ys = y0 + np.sin(xs / w * (2.2 + 0.5 * i) + t * (0.5 + 0.1 * i) + i * 1.7) * (6.0 + 34.0 * amp) * self.scale
+            d.line(list(zip(xs.tolist(), ys.tolist())),
+                   fill=mix(self.P, self.S, i / max(n - 1, 1)) + (int(16 + 46 * amp),), width=2)
+        layer.putalpha(ImageChops.multiply(layer.getchannel('A'), self.field_mask))
+        field = layer.resize((W, H), Image.BILINEAR)
+        img.paste(field, (0, 0), field)
 
     def _particles(self, img, t, st):
         """鼓点触发的光点：从环的外沿向外飘散并淡出。位置由节拍序号决定，任意一帧都能独立算出来。"""
@@ -848,13 +966,14 @@ class Renderer:
         k = self._intro(t)
         img = self.base.copy()
         self._ambience(img, st, boost=1.1)
+        self._sound_field(img, t, st)
         self._logo_bars(img, st)
         self._ring_sculpture(img, t, st, k['ring'], cover_scale, cover_dy)
         self._particles(img, t, st)
         self._titles(img, k['text'])
         if self.lyrics and t >= self._line_starts()[0] - 0.2:
-            self._lyrics_block(img, t, int(802 * self.scale), max(int(38 * self.scale), 16), k['lyrics'])
-        self._controls(img, st, self.W // 2, int(884 * self.scale), k['controls'])
+            self._lyrics_block(img, t, int(786 * self.scale), max(int(46 * self.scale), 18), k['lyrics'])
+        self._controls(img, st, self.W // 2, int(880 * self.scale), k['controls'])
         self._progress(img, t, st)
         # 辉光：只取亮部，在 1/4 分辨率上模糊后叠回去；副歌更亮
         if self.bloom:
@@ -956,13 +1075,16 @@ def main() -> int:
         cmd += ['-c:v', 'libx264', '-preset', args.preset, '-crf', str(args.crf), '-pix_fmt', 'yuv420p',
                 '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', str(out)]
         encoder = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-        for i in range(total):
-            t = start + i / args.fps
-            encoder.stdin.write(renderer.frame(t).tobytes())
-            if i % (args.fps * 10) == 0:
-                log(f'  {i}/{total} 帧')
-        encoder.stdin.close()
-        if encoder.wait() != 0:
+        try:
+            for i in range(total):
+                t = start + i / args.fps
+                encoder.stdin.write(renderer.frame(t).tobytes())
+                if i % (args.fps * 10) == 0:
+                    log(f'  {i}/{total} 帧')
+        finally:                                  # 出错也要把编码器收掉，不然临时目录在 Windows 上被锁住
+            encoder.stdin.close()
+            code = encoder.wait()
+        if code != 0:
             raise SystemExit('ffmpeg 编码失败')
         log(f'完成 -> {out}')
     return 0
