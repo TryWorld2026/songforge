@@ -140,6 +140,7 @@ impl Client<'_> {
                 None => text,
             };
             self.emit(&result, text)?;
+            self.say(video_hint(key));
         }
         Ok(())
     }
@@ -222,5 +223,25 @@ impl Client<'_> {
             self.emit(&result, text)?;
         }
         Ok(())
+    }
+}
+
+/// The reminder printed after a song is saved: the video is never rendered on its own.
+fn video_hint(key: &str) -> String {
+    format!(
+        "Want a video too? `songforge video {}` renders this song into a player-style MP4.",
+        short(key)
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn video_hint_names_the_command_and_a_usable_song_id() {
+        let hint = video_hint("846b8e94d5f94d89a049775998685c09");
+        assert!(hint.contains("songforge video 846b8e94"), "{hint}");
+        assert!(hint.contains("MP4"), "{hint}");
     }
 }

@@ -6,6 +6,7 @@
 
 ## Unreleased
 
+- `songforge run`（以及 `resume`、`retake`）保存歌曲后在标准错误打印一句提醒：可以用 `songforge video <id>` 渲染成播放器风格的 MP4；不会自动渲染，`--quiet` 时不打印
 - SKILL 的交付阶段写明：MP4 是可选交付，交付音频后先问用户要不要，不擅自渲染
 - 文档与仓库呈现对齐现状：README、SKILL 和部署文档不再指向已删除的 v0.2.3 / v0.2.4；README 的视频小节写明按歌曲自适应的画面参数；仓库描述和 topics 补上视频功能（`music-video`、`mp4`）
 
