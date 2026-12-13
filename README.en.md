@@ -104,6 +104,7 @@ scripts/
 tests/
   deploy-smoke.sh            POSIX deploy smoke test (CI)
   deploy-windows-smoke.ps1   Windows release-package install smoke test (CI)
+  render-video-smoke.py      video render smoke test (CI)
 docs/
   social-preview.png         README banner
 vendor/

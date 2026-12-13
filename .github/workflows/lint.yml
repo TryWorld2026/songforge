@@ -49,6 +49,18 @@ jobs:
       - name: 语法检查
         run: python3 -m py_compile scripts/batch.py scripts/render-video.py
 
+  render-smoke:
+    name: video render smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: 安装依赖
+        run: python3 -m pip install --quiet numpy pillow
+
+      - name: 渲染冒烟
+        run: python3 tests/render-video-smoke.py
+
   powershell:
     name: powershell scripts
     runs-on: ubuntu-latest

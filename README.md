@@ -104,6 +104,7 @@ scripts/
 tests/
   deploy-smoke.sh            POSIX 部署冒烟（CI 用）
   deploy-windows-smoke.ps1   Windows 发布包安装冒烟（CI 用）
+  render-video-smoke.py      视频渲染冒烟（CI 用）
 docs/
   social-preview.png         README 首图
 vendor/
