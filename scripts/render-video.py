@@ -252,7 +252,7 @@ class Renderer:
         ImageDraw.Draw(mask).rounded_rectangle([0, 0, CS - 1, CS - 1], radius=int(40 * scale), fill=255)
         img.paste(self.cover.resize((CS, CS), Image.LANCZOS), (CX0, CY0), mask)
         d = ImageDraw.Draw(img, 'RGBA')
-        self._fingerprint(d, CX0 + CS - int(54 * scale), CY0 + CS - int(54 * scale), int(82 * scale))
+        self.FP_CX, self.FP_CY, self.FP_R = CX0 + CS - int(54 * scale), CY0 + CS - int(54 * scale), int(82 * scale)
         ty = CY0 + CS + int(36 * scale)
         d.text((CX0 + 2, ty), self.title, font=pick_font(self.title, int(46 * scale), 'semibold'), fill=WHITE + (245,))
         ty += int(58 * scale)
@@ -302,19 +302,21 @@ class Renderer:
         self.bar_played, self.bar_unplayed = played, unplayed
 
         self.base = img
+        self.fp_values = self.envelope(96)
+        self.rev_seconds = 32 * 60.0 / self.bpm if self.bpm else 24.0
         self.title_img = self._title_card()
 
     def card(self, d, x0, y0, x1, y1, caption):
         d.rounded_rectangle([x0, y0, x1, y1], radius=32, fill=(255, 255, 255, 14), outline=(255, 255, 255, 26))
         d.text((x0 + 28, y0 + 20), caption, font=self.f_label, fill=self.WHITE + (170,))
 
-    def _fingerprint(self, d, cx, cy, r):
+    def _fingerprint(self, d, cx, cy, r, phase=0.0):
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(14, 14, 18, 215))
         d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(255, 255, 255, 40))
-        vals = self.envelope(96)
+        vals = self.fp_values
         n = len(vals)
         for i, v in enumerate(vals):
-            ang = 2 * math.pi * i / n - math.pi / 2
+            ang = 2 * math.pi * i / n - math.pi / 2 + phase
             r0 = r * 0.56
             r1 = r0 + r * 0.36 * v
             d.line([cx + r0 * math.cos(ang), cy + r0 * math.sin(ang),
@@ -370,6 +372,7 @@ class Renderer:
     def _main_frame(self, t: float) -> Image.Image:
         img = self.base.copy()
         d = ImageDraw.Draw(img, 'RGBA')
+        self._fingerprint(d, self.FP_CX, self.FP_CY, self.FP_R, phase=2 * math.pi * t / self.rev_seconds)
         W = self.W
         scale = W / 1920
         WHITE = self.WHITE
