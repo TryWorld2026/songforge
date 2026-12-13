@@ -192,8 +192,17 @@ class Renderer:
                                              f'{int(self.bpm)} BPM' if self.bpm else None) if p]
         self.subtitle = ' · '.join(parts)
         self.caption = plan.get('caption') or meta.get('caption') or ''
-        self.lyrics = [l.strip() for l in (meta.get('lyrics') or '').splitlines()
-                       if l.strip() and not l.strip().startswith('[')]
+        self.lyrics, self.lyric_sections = [], []
+        section = ''
+        for raw_line in (meta.get('lyrics') or '').splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            if line.startswith('[') and line.endswith(']'):
+                section = line[1:-1].split(' - ')[0].strip()
+                continue
+            self.lyrics.append(line)
+            self.lyric_sections.append(section)
         self._build_static()
 
     # ---------- helpers ----------
@@ -444,18 +453,52 @@ class Renderer:
             for w in weights:
                 starts.append(acc / total * self.dur)
                 acc += w
+            ends = starts[1:] + [self.dur]
             current = max(i for i, s in enumerate(starts) if s <= t)
-            cy = (self.LY0 + self.LY1) / 2 + 12
-            d.rounded_rectangle([self.RX0 + 20, cy + 6, self.RX0 + 24, cy + 40], radius=2, fill=self.P + (255,))
-            d.text((self.RX0 + 36, cy), self.lyrics[current],
-                   font=pick_font(self.lyrics[current], int(30 * scale), 'semibold'), fill=WHITE + (250,))
+            span = max(ends[current] - starts[current], 1e-6)
+            progress = min(max((t - starts[current]) / span, 0.0), 1.0)
+
+            section = self.lyric_sections[current]
+            if section:
+                f_sec = pick_font(section, int(14 * scale), 'semibold')
+                sw = d.textlength(section, font=f_sec)
+                d.rounded_rectangle([self.RX1 - 40 - sw - 26, self.LY0 + 18, self.RX1 - 40, self.LY0 + 46],
+                                    radius=14, fill=(255, 255, 255, 18))
+                d.text((self.RX1 - 40 - sw - 13, self.LY0 + 23), section, font=f_sec, fill=self.P + (235,))
+
+            cy = (self.LY0 + self.LY1) // 2 + int(4 * scale)
             for offset in (-2, -1, 1, 2):
                 i = current + offset
                 if 0 <= i < len(self.lyrics):
-                    y = cy + offset * int(46 * scale) - (12 if offset < 0 else 0)
-                    if self.LY0 + 56 < y < self.LY1 - 44:
+                    y = cy + offset * int(60 * scale)
+                    if self.LY0 + 58 < y < self.LY1 - 30:
                         d.text((self.RX0 + 36, y), self.lyrics[i],
-                               font=pick_font(self.lyrics[i], int(22 * scale)), fill=WHITE + (90,))
+                               font=pick_font(self.lyrics[i], int(22 * scale)),
+                               fill=WHITE + (105 if abs(offset) == 1 else 55,))
+
+            line = self.lyrics[current]
+            f_now = pick_font(line, int(38 * scale), 'semibold')
+            width = int(d.textlength(line, font=f_now)) + 12
+            height = int(56 * scale)
+            base = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+            ImageDraw.Draw(base).text((0, 0), line, font=f_now, fill=(255, 255, 255, 105))
+            bright = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+            ImageDraw.Draw(bright).text((0, 0), line, font=f_now, fill=(255, 255, 255, 255))
+            filled = int(width * progress)
+            if filled > 0:
+                base.paste(bright.crop((0, 0, filled, height)), (0, 0))
+            glow_src = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+            ImageDraw.Draw(glow_src).text((0, 0), line, font=f_now, fill=self.P + (130,))
+            glow = glow_src.filter(ImageFilter.GaussianBlur(12))
+            img.paste(glow, (self.RX0 + 36, cy), glow)
+            img.paste(base, (self.RX0 + 36, cy), base)
+            d = ImageDraw.Draw(img, 'RGBA')
+            d.rounded_rectangle([self.RX0 + 22, cy + 6, self.RX0 + 25, cy + int(46 * scale)],
+                                radius=2, fill=(255, 255, 255, 40))
+            done = int((46 * scale - 6) * progress)
+            if done > 0:
+                d.rounded_rectangle([self.RX0 + 22, cy + 6, self.RX0 + 25, cy + 6 + done],
+                                    radius=2, fill=self.P + (255,))
         else:
             words = self.caption.split()
             lines, line = [], ''
