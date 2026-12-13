@@ -191,7 +191,7 @@ ffmpeg -i track.flac -c:a libmp3lame -b:a 320k -id3v2_version 3 \
 - 3 分钟的 320k mp3 约 7 MB，微信/邮件/网盘都能发
 - 没有 ffmpeg 时：直接 `songforge run ... -o track.mp3`，或 `songforge export <id> -o track.mp3`（从曲库导，不重新生成）
 - 不生成网页试听页；直接把文件路径给用户，用系统播放器打开（Windows：`start track.mp3`，macOS：`open track.mp3`）
-- 装了 fork 构建或 songforge 发布包时，可以用 `songforge video <歌曲>` 把这首歌渲染成 MP4（可选；参数是脚本的子集，见 README）
+- **MP4 是可选交付，不要擅自渲染。** 交付音频后问一句：要不要用 `songforge video <歌曲>` 把这首歌渲染成播放器风格的 MP4（需要 fork 构建或 songforge 发布包；参数是脚本的子集，见 README）？用户明确说要再跑。
 - 告诉用户：文件位置、时长、BPM/调性（`songforge show ID --json` 里有）、以及怎么改
 - 想改局部用 `songforge retake ID --at 秒数`，不要整首重来
 

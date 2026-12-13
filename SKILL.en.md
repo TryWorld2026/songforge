@@ -182,7 +182,7 @@ ffmpeg -i track.flac -c:a libmp3lame -b:a 320k -id3v2_version 3 \
 - A 3-minute 320k mp3 is about 7 MB, small enough for chat apps, email and cloud drives
 - Without ffmpeg: run `songforge run ... -o track.mp3`, or `songforge export <id> -o track.mp3` (export from the library, no regeneration)
 - No web preview page: give the user the file path and let them open it in the system player (Windows: `start track.mp3`, macOS: `open track.mp3`)
-- With a fork build or a songforge release package, `songforge video <song>` renders the song into an MP4 (optional; it takes a subset of the script's options, see the README)
+- **MP4 is an optional deliverable; never render it unprompted.** After delivering the audio, ask whether the user wants `songforge video <song>` to render a player-style MP4 (needs a fork build or a songforge release package; it takes a subset of the script's options, see the README). Run it only after they say yes.
 - Tell the user: where the file is, how long it is, the BPM and key (`songforge show ID --json` has them), and how to change it
 - To change one part, use `songforge retake ID --at <seconds>` instead of regenerating the whole song
 
