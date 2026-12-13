@@ -204,15 +204,17 @@ class Renderer:
         return [v / top for v in vals]
 
     def spectra(self, t: float, layers: int, step: int) -> np.ndarray:
+        """最近 layers 帧的频谱，每 step 帧取一层，最新的在最前。"""
         idx = int(t * SR / HOP)
         first = max(idx - (layers - 1) * step, 0)
         start = first * HOP
         need = (layers - 1) * step * HOP + WIN
         chunk = self.audio[start:start + need]
-        if len(chunk) < WIN:
-            chunk = np.pad(chunk, (0, WIN - len(chunk)))
-        frames = np.lib.stride_tricks.sliding_window_view(chunk, WIN)[::HOP][:layers]
-        return np.abs(np.fft.rfft(frames * np.hanning(WIN), axis=1))
+        if len(chunk) < need:
+            chunk = np.pad(chunk, (0, need - len(chunk)))
+        view = np.lib.stride_tricks.sliding_window_view(chunk, WIN)[::HOP]
+        picks = view[::step][:layers]
+        return np.abs(np.fft.rfft(picks * np.hanning(WIN), axis=1))[::-1]
 
     # ---------- static layers ----------
     def _build_static(self) -> None:
@@ -252,7 +254,8 @@ class Renderer:
         ImageDraw.Draw(mask).rounded_rectangle([0, 0, CS - 1, CS - 1], radius=int(40 * scale), fill=255)
         img.paste(self.cover.resize((CS, CS), Image.LANCZOS), (CX0, CY0), mask)
         d = ImageDraw.Draw(img, 'RGBA')
-        self.FP_CX, self.FP_CY, self.FP_R = CX0 + CS - int(54 * scale), CY0 + CS - int(54 * scale), int(82 * scale)
+        self.ring = (CX0 + CS - int(54 * scale), CY0 + CS - int(54 * scale), int(82 * scale))
+        self.ring_env = self.envelope(96)
         ty = CY0 + CS + int(36 * scale)
         d.text((CX0 + 2, ty), self.title, font=pick_font(self.title, int(46 * scale), 'semibold'), fill=WHITE + (245,))
         ty += int(58 * scale)
@@ -302,26 +305,31 @@ class Renderer:
         self.bar_played, self.bar_unplayed = played, unplayed
 
         self.base = img
-        self.fp_values = self.envelope(96)
-        self.rev_seconds = 32 * 60.0 / self.bpm if self.bpm else 24.0
         self.title_img = self._title_card()
 
     def card(self, d, x0, y0, x1, y1, caption):
         d.rounded_rectangle([x0, y0, x1, y1], radius=32, fill=(255, 255, 255, 14), outline=(255, 255, 255, 26))
         d.text((x0 + 28, y0 + 20), caption, font=self.f_label, fill=self.WHITE + (170,))
 
-    def _fingerprint(self, d, cx, cy, r, phase=0.0):
+    def _draw_ring(self, d, t: float, newest: np.ndarray, level: float) -> None:
+        """指纹环：整首歌的包络画成一圈；随播放进度旋转（当前时间在正上方），
+        柱子长度跟着当前频谱和电平跳动。"""
+        cx, cy, r = self.ring
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(14, 14, 18, 215))
         d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(255, 255, 255, 40))
-        vals = self.fp_values
-        n = len(vals)
-        for i, v in enumerate(vals):
-            ang = 2 * math.pi * i / n - math.pi / 2 + phase
-            r0 = r * 0.56
-            r1 = r0 + r * 0.36 * v
+        n = len(self.ring_env)
+        bands = np.interp(self.xs, self.freqs, newest)
+        live = np.interp(np.linspace(0, len(bands) - 1, n), np.arange(len(bands)), bands)
+        live = live / (float(live.max()) + 1e-9)
+        r0 = r * 0.56
+        for i in range(n):
+            ang = 2 * math.pi * (i / n - t / self.dur) - math.pi / 2
+            length = (0.55 * self.ring_env[i] + 0.45 * live[i]) * (0.75 + 0.5 * level)
+            r1 = r0 + r * 0.36 * min(length, 1.3)
             d.line([cx + r0 * math.cos(ang), cy + r0 * math.sin(ang),
                     cx + r1 * math.cos(ang), cy + r1 * math.sin(ang)],
                    fill=mix(self.P, self.S, i / n) + (240,), width=3)
+        d.ellipse([cx - 5, cy - r0 - 10, cx + 5, cy - r0], fill=(255, 255, 255, 230))
 
     def _draw_logo(self, d, y, scale=1.0, x_right=None, center=False):
         font = pick_font('songforge', int(58 * scale), 'bold')
@@ -372,7 +380,6 @@ class Renderer:
     def _main_frame(self, t: float) -> Image.Image:
         img = self.base.copy()
         d = ImageDraw.Draw(img, 'RGBA')
-        self._fingerprint(d, self.FP_CX, self.FP_CY, self.FP_R, phase=2 * math.pi * t / self.rev_seconds)
         W = self.W
         scale = W / 1920
         WHITE = self.WHITE
@@ -427,6 +434,7 @@ class Renderer:
         d.rounded_rectangle([mx, my0, mx + 10, my1], radius=5, fill=(255, 255, 255, 30))
         d.rounded_rectangle([mx, my1 - (my1 - my0) * frac, mx + 10, my1], radius=5, fill=self.P + (235,))
         d.text((mx - 14, my1 + 10), f'{level_db:.1f} dB', font=self.f_tiny, fill=WHITE + (90,))
+        self._draw_ring(d, t, spec[0], frac)
 
         # 歌词 / About
         if self.lyrics:
