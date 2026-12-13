@@ -9,6 +9,7 @@
 - README 拆成中文与英文两份（`README.md` / `README.en.md`），首屏加入首图
 - 手动部署文档改为优先装 songforge 自有发布包，上游构建降为回退路径
 - 新增英文版 `CONTRIBUTING.en.md`
+- 新增 `scripts/render-video.py`：把一首歌渲染成播放器风格的 MP4（标题卡、封面、频谱、歌词或歌曲信息、进度条），配色、logo 波形和声纹都取自这首歌自己的封面与音频
 
 ## v0.2.3 — 2026-12-12
 

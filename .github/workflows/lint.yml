@@ -47,7 +47,7 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: 语法检查
-        run: python3 -m py_compile scripts/batch.py
+        run: python3 -m py_compile scripts/batch.py scripts/render-video.py
 
   powershell:
     name: powershell scripts

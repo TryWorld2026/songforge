@@ -100,6 +100,7 @@ scripts/
   batch.ps1 / batch.py       batch generation from a JSONL manifest
   torch-mirror.ps1           switch the PyTorch wheel source on slow networks (Windows only)
   check-doc-refs.sh          every script a document mentions must exist (CI)
+  render-video.py            render a song into a player-style MP4
 tests/
   deploy-smoke.sh            POSIX deploy smoke test (CI)
   deploy-windows-smoke.ps1   Windows release-package install smoke test (CI)
@@ -161,6 +162,16 @@ python scripts/batch.py prompts.jsonl --out-dir ~/music
 Each song is saved as flac + mp3, and the outcome goes to `results.jsonl` (id, duration, seed, paths, error).
 
 Internally the upstream Python package name and the `ACEMUSIC_*` environment variables are kept, so model loading, the vLLM plugin and existing runtimes keep working; every command, help text and version string a user sees says songforge.
+
+### Render a video
+
+Render a song from the library into a player-style MP4 (title card, cover, spectrum, lyrics or song info, progress bar):
+
+```sh
+python scripts/render-video.py <song id, prefix or exact title> -o out.mp4
+```
+
+It needs numpy, Pillow and ffmpeg; the songforge runtime already has the first two. The palette, the waveform in the logo and the fingerprint ring all come from the song's own cover and audio, so every video looks different.
 
 ## License
 

@@ -100,6 +100,7 @@ scripts/
   batch.ps1 / batch.py       JSONL 清单批量出歌
   torch-mirror.ps1           国内网络下换 PyTorch 轮子源（仅 Windows）
   check-doc-refs.sh          文档引用的脚本必须存在（CI 用）
+  render-video.py            把一首歌渲染成播放器风格的 MP4
 tests/
   deploy-smoke.sh            POSIX 部署冒烟（CI 用）
   deploy-windows-smoke.ps1   Windows 发布包安装冒烟（CI 用）
@@ -161,6 +162,16 @@ python scripts/batch.py prompts.jsonl --out-dir ~/music
 每首保存 flac + mp3，结果写 `results.jsonl`（id、时长、seed、路径、错误）。
 
 内部仍沿用上游的 Python 包名和 `ACEMUSIC_*` 环境变量，这是为了不破坏模型加载、vLLM 插件和已有运行时；用户可见的命令、帮助和版本都是 songforge。
+
+### 渲染成视频
+
+把曲库里的一首歌渲染成播放器风格的 MP4（标题卡、封面、频谱、歌词或歌曲信息、进度条）：
+
+```sh
+python scripts/render-video.py <歌曲 ID、前缀或完整标题> -o out.mp4
+```
+
+需要 numpy、Pillow 和 ffmpeg；songforge 自带的 Python 环境里前两者都有。配色、logo 里的波形和封面角上的声纹都取自这首歌自己的封面与音频，所以每首歌的视频都不一样。
 
 ## 许可证
 
