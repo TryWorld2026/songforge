@@ -300,7 +300,7 @@ pub fn parser() -> Command {
                     Arg::new("title-card")
                         .long("title-card")
                         .value_name("SECONDS")
-                        .help("Length of the opening title card; 0 turns it off (default 2.5)"),
+                        .help("Length of the opening title card; 0 turns it off (default 1)"),
                 )
                 .arg(
                     Arg::new("still")

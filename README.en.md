@@ -166,13 +166,17 @@ Internally the upstream Python package name and the `ACEMUSIC_*` environment var
 
 ### Render a video
 
-Render a song from the library into a player-style MP4 (title card, cover, spectrum, lyrics or song info, progress bar):
+Render a song from the library into a player-style MP4 (title card, fingerprint ring, round cover, lyrics or song info, progress bar):
 
 ```sh
 python scripts/render-video.py <song id, prefix or exact title> -o out.mp4
 ```
 
 It needs numpy, Pillow and ffmpeg; the songforge runtime already has the first two. The palette, the waveform in the logo and the fingerprint ring all come from the song's own cover and audio, so every video looks different.
+
+The engine does not provide per-line lyric timestamps, so subtitle timing is an estimate based on line length. For exact alignment, put a `lyrics.lrc` in the library folder `versions/<song id>/` (or pass `--lrc FILE`); `--export-lrc out.lrc` writes the estimate as an LRC you can correct by hand and feed back with `--lrc`.
+
+The songforge build in this repo (since v0.2.4) also has a `songforge video <song>` subcommand that takes a subset of the script's options: `--output`, `--fps`, `--size`, `--title-card`, `--still`.
 
 ## License
 

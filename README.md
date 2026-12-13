@@ -166,13 +166,17 @@ python scripts/batch.py prompts.jsonl --out-dir ~/music
 
 ### 渲染成视频
 
-把曲库里的一首歌渲染成播放器风格的 MP4（标题卡、封面、频谱、歌词或歌曲信息、进度条）：
+把曲库里的一首歌渲染成播放器风格的 MP4（标题卡、环形声纹、圆形封面、歌词或歌曲信息、进度条）：
 
 ```sh
 python scripts/render-video.py <歌曲 ID、前缀或完整标题> -o out.mp4
 ```
 
-需要 numpy、Pillow 和 ffmpeg；songforge 自带的 Python 环境里前两者都有。配色、logo 里的波形和封面角上的声纹都取自这首歌自己的封面与音频，所以每首歌的视频都不一样。
+需要 numpy、Pillow 和 ffmpeg；songforge 自带的 Python 环境里前两者都有。配色、logo 里的波形和声纹环都取自这首歌自己的封面与音频，所以每首歌的视频都不一样。
+
+引擎不提供逐行歌词时间，字幕时间是按字数估算的。要精确对齐：在曲库目录 `versions/<歌曲 ID>/` 放一个 `lyrics.lrc`（或用 `--lrc FILE`）；`--export-lrc out.lrc` 会把估算值写成 LRC，手改后再用 `--lrc` 渲染。
+
+仓库构建的 songforge（v0.2.4 起）还有 `songforge video <歌曲>` 子命令，参数是脚本的子集：`--output`、`--fps`、`--size`、`--title-card`、`--still`。
 
 ## 许可证
 

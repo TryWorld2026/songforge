@@ -533,7 +533,7 @@ Options:
   -o, --output <FILE>         Video file; defaults to <title>.mp4 in the current directory
       --fps <N>               Frames per second (default 30)
       --size <WxH>            Frame size (default 1920x1080)
-      --title-card <SECONDS>  Length of the opening title card; 0 turns it off (default 2.5)
+      --title-card <SECONDS>  Length of the opening title card; 0 turns it off (default 1)
       --still <SECONDS>       Render only the frame at this time into a PNG
   -h, --help                  Print help
 ```
