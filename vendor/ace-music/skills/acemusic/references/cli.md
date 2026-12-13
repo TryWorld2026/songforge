@@ -13,7 +13,7 @@ service needs no local Python client.
 See [Service guide](service.md) and [Workflows](workflows.md) for shared behavior.
 
 ```text
-songforge: songs on this computer (engine: ACE Music V1 Flash)
+songforge: songs on this computer (engine: ACE Music V1 Flash, acemusic.ai)
 
 Usage: songforge [COMMAND]
 
@@ -37,6 +37,7 @@ Commands:
   resume      Resume a paused song
   retake      Keep a prefix and regenerate the rest
   export      Save a song's audio
+  video       Render a song into a player-style MP4
   upload      Add an audio file to the library
   edit        Change song title or uploaded lyrics/description
   sheetsage2  Check or configure SheetSage2
@@ -514,6 +515,27 @@ Options:
       --format <format>              Audio format; defaults to output extension, otherwise flac [possible values: flac, mp3, wav]
       --no-share                     Save only the master; do not also write a 320k MP3 next to it
   -h, --help                         Print help
+```
+
+## video
+
+```text
+Render a song into a player-style MP4
+
+Usage: songforge video [OPTIONS] <song>
+
+Arguments:
+  <song>  Song ID, unique ID prefix or exact title
+
+Options:
+      --json                  Print one JSON result
+  -q, --quiet                 Suppress progress on stderr
+  -o, --output <FILE>         Video file; defaults to <title>.mp4 in the current directory
+      --fps <N>               Frames per second (default 30)
+      --size <WxH>            Frame size (default 1920x1080)
+      --title-card <SECONDS>  Length of the opening title card; 0 turns it off (default 2.5)
+      --still <SECONDS>       Render only the frame at this time into a PNG
+  -h, --help                  Print help
 ```
 
 ## upload

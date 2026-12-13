@@ -61,4 +61,15 @@ fn main() {
     )
     .unwrap();
     println!("cargo:rustc-env=ACEMUSIC_RUNTIME_REVISION={revision}");
+
+    // The video renderer lives in the outer repository; embed it so `songforge video` works
+    // from an installed binary. A standalone build of this crate gets a stub.
+    let renderer = Path::new(&manifest).join("../../../../../scripts/render-video.py");
+    println!("cargo:rerun-if-changed={}", renderer.display());
+    let source = fs::read(&renderer).unwrap_or_else(|_| b"# this build has no video renderer\n".to_vec());
+    fs::write(
+        Path::new(&env::var("OUT_DIR").unwrap()).join("render-video.py"),
+        source,
+    )
+    .unwrap();
 }

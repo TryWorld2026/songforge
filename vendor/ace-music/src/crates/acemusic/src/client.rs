@@ -6,6 +6,7 @@ mod profile;
 mod prompts;
 mod service_control;
 mod songs;
+mod video;
 use anyhow::{Context, Result, bail};
 use clap::ArgMatches;
 use serde_json::{Value, json};
@@ -165,6 +166,7 @@ impl<'a> Client<'a> {
             "pause" | "stop" | "resume" => self.control(name),
             "retake" => self.retake(),
             "export" => self.export(),
+            "video" => self.video(),
             "upload" => self.upload(),
             "edit" => self.edit(),
             "sheetsage2" => self.sheetsage2(),

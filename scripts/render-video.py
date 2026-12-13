@@ -43,6 +43,9 @@ def log(msg: str) -> None:
 
 # ----------------------------------------------------------------- songforge
 def songforge_exe() -> str:
+    explicit = os.environ.get('SONGFORGE_EXE')
+    if explicit and pathlib.Path(explicit).exists():
+        return explicit
     for name in ('songforge', 'acemusic'):
         found = shutil.which(name)
         if found:

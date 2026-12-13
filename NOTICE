@@ -22,6 +22,8 @@ Modifications in vendor/ace-music:
 - src/crates/acemusic/src/daemon/store.rs answers an empty page
   instead of a missing-file error when a queued song has no events
   file yet, so a client can wait through a backlog.
+- A `video` subcommand renders a song into a player-style MP4 by running
+  the embedded scripts/render-video.py with the managed Python.
 - skills/acemusic/references/cli.md and src/tools/write_cli_reference.py
   were regenerated for the renamed command and the new --no-share flag.
 - Internal identifiers (the Python package name, ACEMUSIC_* variables

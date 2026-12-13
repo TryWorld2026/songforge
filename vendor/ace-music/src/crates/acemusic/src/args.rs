@@ -284,6 +284,31 @@ pub fn parser() -> Command {
             .arg(text("at", "Seconds to keep").required(true).allow_negative_numbers(true).value_parser(value_parser!(f64)))
             .arg(text("seed", "New sampling seed").allow_negative_numbers(true).value_parser(value_parser!(i64))))
         .subcommand(audio(client("export", "Save a song's audio").arg(song(true))))
+        .subcommand(
+            client("video", "Render a song into a player-style MP4")
+                .arg(song(true))
+                .arg(
+                    Arg::new("output")
+                        .short('o')
+                        .long("output")
+                        .value_name("FILE")
+                        .help("Video file; defaults to <title>.mp4 in the current directory"),
+                )
+                .arg(Arg::new("fps").long("fps").value_name("N").help("Frames per second (default 30)"))
+                .arg(Arg::new("size").long("size").value_name("WxH").help("Frame size (default 1920x1080)"))
+                .arg(
+                    Arg::new("title-card")
+                        .long("title-card")
+                        .value_name("SECONDS")
+                        .help("Length of the opening title card; 0 turns it off (default 2.5)"),
+                )
+                .arg(
+                    Arg::new("still")
+                        .long("still")
+                        .value_name("SECONDS")
+                        .help("Render only the frame at this time into a PNG"),
+                ),
+        )
         .subcommand(client("upload", "Add an audio file to the library")
             .arg(Arg::new("file").required(true)))
         .subcommand(lyrics(client("edit", "Change song title or uploaded lyrics/description").arg(song(true)))
