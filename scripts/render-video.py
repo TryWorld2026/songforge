@@ -237,6 +237,7 @@ class Renderer:
         amb = amb.filter(ImageFilter.GaussianBlur(170))
         img.paste(amb, (0, 0), amb)
         self.backdrop = img.copy()
+        self.amb_small = amb.resize((W // 8, H // 8), Image.BILINEAR)
         d = ImageDraw.Draw(img, 'RGBA')
         WHITE = (255, 255, 255)
         self.WHITE = WHITE
@@ -246,9 +247,11 @@ class Renderer:
         self.f_tiny = pick_font('63', 13)
         self.f_sub = pick_font('songforge', 20)
 
-        # logo：波形标是这首歌的响度包络
+        # logo：字标固定，波形标每帧跟着当前频谱跳动
         scale = W / 1920
-        self._draw_logo(d, int(44 * scale), scale, x_right=W - int(96 * scale))
+        self.logo_env = self.envelope(14)
+        self.logo_y, self.logo_right = int(44 * scale), W - int(96 * scale)
+        self._draw_logo(d, self.logo_y, scale, x_right=self.logo_right, bars=False)
 
         # 左栏：封面、指纹、标题、控件
         CS = int(520 * scale)
@@ -262,6 +265,14 @@ class Renderer:
         mask = Image.new('L', (CS, CS), 0)
         ImageDraw.Draw(mask).rounded_rectangle([0, 0, CS - 1, CS - 1], radius=int(40 * scale), fill=255)
         img.paste(self.cover.resize((CS, CS), Image.LANCZOS), (CX0, CY0), mask)
+        self.CS, self.CX0, self.CY0, self.cover_mask = CS, CX0, CY0, mask
+        self.cover_big = self.cover.resize((int(CS * 1.06), int(CS * 1.06)), Image.LANCZOS)
+        glow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        ImageDraw.Draw(glow).rounded_rectangle([CX0 - 12, CY0 - 12, CX0 + CS + 12, CY0 + CS + 12],
+                                               radius=int(52 * scale), fill=self.P + (150,))
+        self.cover_glow = glow.filter(ImageFilter.GaussianBlur(46)).resize((W // 4, H // 4), Image.BILINEAR)
+        self.amb_box = (int(W * 0.35), 0, W, int(H * 0.72))
+        self.glow_box = (max(CX0 - 70, 0), max(CY0 - 70, 0), min(CX0 + CS + 70, W), min(CY0 + CS + 70, H))
         d = ImageDraw.Draw(img, 'RGBA')
         self.ring = (CX0 + CS - int(54 * scale), CY0 + CS - int(54 * scale), int(82 * scale))
         self.ring_env = self.envelope(96)
@@ -270,19 +281,7 @@ class Renderer:
         ty += int(58 * scale)
         d.text((CX0 + 4, ty + 4), self.subtitle, font=self.f_sub, fill=WHITE + (150,))
         ccx, ccy = CX0 + CS // 2, ty + int(96 * scale)
-        r = int(44 * scale)
-        d.ellipse([ccx - r, ccy - r, ccx + r, ccy + r], fill=self.P + (255,))
-        d.rounded_rectangle([ccx - int(13 * scale), ccy - int(16 * scale), ccx - int(4 * scale), ccy + int(16 * scale)],
-                            radius=3, fill=(20, 20, 22, 255))
-        d.rounded_rectangle([ccx + int(4 * scale), ccy - int(16 * scale), ccx + int(13 * scale), ccy + int(16 * scale)],
-                            radius=3, fill=(20, 20, 22, 255))
-        for sgn in (-1, 1):
-            x = ccx + sgn * int(112 * scale)
-            d.polygon([(x + sgn * int(12 * scale), ccy - int(13 * scale)),
-                       (x + sgn * int(12 * scale), ccy + int(13 * scale)),
-                       (x - sgn * int(8 * scale), ccy)], fill=WHITE + (170,))
-            d.rounded_rectangle([x + sgn * int(16 * scale) - 2, ccy - int(13 * scale),
-                                 x + sgn * int(16 * scale) + 2, ccy + int(13 * scale)], radius=2, fill=WHITE + (170,))
+        self.ccx, self.ccy, self.scale = ccx, ccy, scale  # 播放控件每帧重画（随节拍脉动）
 
         # 右栏卡片
         self.RX0, self.RX1 = int(680 * scale), W - int(96 * scale)
@@ -320,6 +319,17 @@ class Renderer:
         d.rounded_rectangle([x0, y0, x1, y1], radius=32, fill=(255, 255, 255, 14), outline=(255, 255, 255, 26))
         d.text((x0 + 28, y0 + 20), caption, font=self.f_label, fill=self.WHITE + (170,))
 
+    def _paste_layer(self, img, small, box, factor):
+        """把小图按 factor 调亮后，放大贴到 box 区域（只处理可见范围，省时间）。"""
+        layer = small.copy()
+        layer.putalpha(layer.getchannel('A').point(lambda v: int(min(255, v * factor))))
+        x0, y0, x1, y1 = box
+        sx, sy = small.size[0] / self.W, small.size[1] / self.H
+        crop = layer.crop((int(x0 * sx), int(y0 * sy),
+                           min(int(x1 * sx) + 1, small.size[0]), min(int(y1 * sy) + 1, small.size[1])))
+        layer = crop.resize((x1 - x0, y1 - y0), Image.BILINEAR)
+        img.paste(layer, (x0, y0), layer)
+
     def _draw_ring(self, d, t: float, newest: np.ndarray, level: float) -> None:
         """指纹环：整首歌的包络画成一圈；随播放进度旋转（当前时间在正上方），
         柱子长度跟着当前频谱和电平跳动。"""
@@ -340,16 +350,19 @@ class Renderer:
                    fill=mix(self.P, self.S, i / n) + (240,), width=3)
         d.ellipse([cx - 5, cy - r0 - 10, cx + 5, cy - r0], fill=(255, 255, 255, 230))
 
-    def _draw_logo(self, d, y, scale=1.0, x_right=None, center=False):
+    def _draw_logo(self, d, y, scale=1.0, x_right=None, center=False, bars=True, live=None, level=0.0):
         font = pick_font('songforge', int(58 * scale), 'bold')
         bars_w, gap, n = 104 * scale, 7 * scale, 14
         width = d.textlength('songforge', font=font) + 26 * scale + bars_w
         x0 = (self.W - width) / 2 if center else x_right - width
-        for i, e in enumerate(self.envelope(n)):
-            h = (0.25 + 0.75 * e) * 62 * scale
-            bx = x0 + i * gap
-            d.rounded_rectangle([bx, y + 31 * scale - h / 2, bx + 4 * scale, y + 31 * scale + h / 2],
-                                radius=2, fill=mix(self.P, self.S, i / (n - 1)) + (255,))
+        if bars:
+            for i, e in enumerate(self.logo_env):
+                h = (0.25 + 0.75 * e) * 62 * scale
+                if live is not None:
+                    h = min(h * (0.55 + 0.9 * live[i] + 0.25 * level), 86 * scale)
+                bx = x0 + i * gap
+                d.rounded_rectangle([bx, y + 31 * scale - h / 2, bx + 4 * scale, y + 31 * scale + h / 2],
+                                    radius=2, fill=mix(self.P, self.S, i / (n - 1)) + (255,))
         d.text((x0 + bars_w + 26 * scale, y + 31 * scale), 'songforge', font=font,
                fill=(255, 255, 255, 255), anchor='lm')
 
@@ -395,6 +408,47 @@ class Renderer:
         beat = 0.0
         if self.bpm:
             beat = math.exp(-6.0 * ((t * self.bpm / 60.0) % 1.0))
+
+        seg = self.audio[int(t * SR):int((t + 0.05) * SR)]
+        level_db = 20 * math.log10(float(np.sqrt(np.mean(seg ** 2))) + 1e-9) if len(seg) else -90.0
+        frac = max(0.0, min(1.0, (level_db + 60) / 60))
+        newest = self.spectra(t, 1, 1)[0]
+        bands = np.interp(self.xs, self.freqs, newest)
+        live14 = np.interp(np.linspace(0, len(bands) - 1, 14), np.arange(len(bands)), bands)
+        live14 = live14 / (float(live14.max()) + 1e-9)
+
+        # 背景氛围随电平呼吸、封面光晕随电平（都只放大贴可见区域，省时间）
+        self._paste_layer(img, self.amb_small, self.amb_box, 0.35 + 1.3 * frac)
+        self._paste_layer(img, self.cover_glow, self.glow_box, 0.3 + 1.0 * frac)
+        # 封面：光晕随电平，封面随节拍轻微缩放
+        size = int(self.CS * (1.0 + 0.016 * beat))
+        centre = self.cover_big.size[0] // 2
+        box = (centre - size // 2, centre - size // 2, centre - size // 2 + size, centre - size // 2 + size)
+        img.paste(self.cover_big.crop(box).resize((self.CS, self.CS), Image.BILINEAR),
+                  (self.CX0, self.CY0), self.cover_mask)
+        d = ImageDraw.Draw(img, 'RGBA')
+        # logo 波形标跟着当前频谱跳动
+        self._draw_logo(d, self.logo_y, scale, x_right=self.logo_right, live=live14, level=frac)
+        # 播放按钮随节拍脉动
+        r = int(44 * scale * (1.0 + 0.06 * beat))
+        d.ellipse([self.ccx - r, self.ccy - r, self.ccx + r, self.ccy + r], fill=self.P + (255,))
+        d.rounded_rectangle([self.ccx - int(13 * scale), self.ccy - int(16 * scale),
+                             self.ccx - int(4 * scale), self.ccy + int(16 * scale)], radius=3, fill=(20, 20, 22, 255))
+        d.rounded_rectangle([self.ccx + int(4 * scale), self.ccy - int(16 * scale),
+                             self.ccx + int(13 * scale), self.ccy + int(16 * scale)], radius=3, fill=(20, 20, 22, 255))
+        side = int(150 + 70 * beat)
+        for sgn in (-1, 1):
+            x = self.ccx + sgn * int(112 * scale)
+            d.polygon([(x + sgn * int(12 * scale), self.ccy - int(13 * scale)),
+                       (x + sgn * int(12 * scale), self.ccy + int(13 * scale)),
+                       (x - sgn * int(8 * scale), self.ccy)], fill=WHITE + (side,))
+            d.rounded_rectangle([x + sgn * int(16 * scale) - 2, self.ccy - int(13 * scale),
+                                 x + sgn * int(16 * scale) + 2, self.ccy + int(13 * scale)],
+                                radius=2, fill=WHITE + (side,))
+        # 卡片边框随电平变亮
+        edge = int(26 + 40 * frac)
+        d.rounded_rectangle([self.RX0, self.SY0, self.RX1, self.SY1], radius=32, outline=WHITE + (edge,))
+        d.rounded_rectangle([self.RX0, self.LY0, self.RX1, self.LY1], radius=32, outline=WHITE + (edge,))
 
         # 频谱
         layers, step = 16, 7
@@ -457,6 +511,9 @@ class Renderer:
             current = max(i for i, s in enumerate(starts) if s <= t)
             span = max(ends[current] - starts[current], 1e-6)
             progress = min(max((t - starts[current]) / span, 0.0), 1.0)
+            since = t - starts[current]
+            ease = min(max(since / 0.35, 0.0), 1.0)
+            ease = ease * ease * (3 - 2 * ease)
 
             section = self.lyric_sections[current]
             if section:
@@ -464,26 +521,30 @@ class Renderer:
                 sw = d.textlength(section, font=f_sec)
                 d.rounded_rectangle([self.RX1 - 40 - sw - 26, self.LY0 + 18, self.RX1 - 40, self.LY0 + 46],
                                     radius=14, fill=(255, 255, 255, 18))
-                d.text((self.RX1 - 40 - sw - 13, self.LY0 + 23), section, font=f_sec, fill=self.P + (235,))
+                fresh = current == 0 or self.lyric_sections[current - 1] == section
+                d.text((self.RX1 - 40 - sw - 13, self.LY0 + 23), section, font=f_sec,
+                       fill=self.P + (235 if fresh else int(235 * (0.35 + 0.65 * ease)),))
 
-            cy = (self.LY0 + self.LY1) // 2 + int(4 * scale)
+            cy = (self.LY0 + self.LY1) // 2 + int(4 * scale) + int((1 - ease) * 20 * scale)
             for offset in (-2, -1, 1, 2):
                 i = current + offset
                 if 0 <= i < len(self.lyrics):
-                    y = cy + offset * int(60 * scale)
+                    y = cy + offset * int(60 * scale) + int((1 - ease) * 26 * scale)
                     if self.LY0 + 58 < y < self.LY1 - 30:
+                        alpha = int((105 if abs(offset) == 1 else 55) * (0.45 + 0.55 * ease))
                         d.text((self.RX0 + 36, y), self.lyrics[i],
-                               font=pick_font(self.lyrics[i], int(22 * scale)),
-                               fill=WHITE + (105 if abs(offset) == 1 else 55,))
+                               font=pick_font(self.lyrics[i], int(22 * scale)), fill=WHITE + (alpha,))
 
             line = self.lyrics[current]
             f_now = pick_font(line, int(38 * scale), 'semibold')
             width = int(d.textlength(line, font=f_now)) + 12
             height = int(56 * scale)
             base = Image.new('RGBA', (width, height), (0, 0, 0, 0))
-            ImageDraw.Draw(base).text((0, 0), line, font=f_now, fill=(255, 255, 255, 105))
+            ImageDraw.Draw(base).text((0, 0), line, font=f_now,
+                                      fill=(255, 255, 255, int(105 * (0.5 + 0.5 * ease))))
             bright = Image.new('RGBA', (width, height), (0, 0, 0, 0))
-            ImageDraw.Draw(bright).text((0, 0), line, font=f_now, fill=(255, 255, 255, 255))
+            ImageDraw.Draw(bright).text((0, 0), line, font=f_now,
+                                        fill=(255, 255, 255, int(255 * (0.45 + 0.55 * ease))))
             filled = int(width * progress)
             if filled > 0:
                 base.paste(bright.crop((0, 0, filled, height)), (0, 0))
@@ -540,8 +601,9 @@ class Renderer:
             img.paste(rest, (self.BX0 + played_cols, self.BY0), rest)
         d = ImageDraw.Draw(img, 'RGBA')
         knob = int(9 + 2 * beat)
-        d.ellipse([self.BX0 + played_cols - knob, (self.BY0 + self.BY1) / 2 - knob,
-                   self.BX0 + played_cols + knob, (self.BY0 + self.BY1) / 2 + knob], fill=WHITE + (255,))
+        kx, ky = self.BX0 + played_cols, (self.BY0 + self.BY1) / 2
+        d.ellipse([kx - knob - 9, ky - knob - 9, kx + knob + 9, ky + knob + 9], fill=self.P + (int(50 + 90 * beat),))
+        d.ellipse([kx - knob, ky - knob, kx + knob, ky + knob], fill=WHITE + (255,))
         d.text((int(96 * scale), self.BY0 + 14), f'00:{int(t):02d}', font=self.f_sub, fill=WHITE + (170,))
         total_txt = f'00:{int(self.dur):02d}'
         d.text((W - int(96 * scale) - d.textlength(total_txt, font=self.f_sub), self.BY0 + 14),
