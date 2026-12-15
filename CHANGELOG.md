@@ -2,9 +2,19 @@
 
 记录 songforge 的版本变化，日期为 GitHub 上的发布时间（UTC）。
 
-现在在线的发布只有 **v0.2.6**；v0.2.0–v0.2.5 的发布包已删除，下面保留为历史记录。
+现在在线的发布只有 **v0.2.7**；v0.2.0–v0.2.6 的发布包已删除，下面保留为历史记录。
 
 ## Unreleased
+
+## v0.2.7 — 2026-12-15
+
+- 跟进上游 ACE Music 的第一批修复（只移植 Rust 侧，Python 引擎的修复暂未跟；上游 #78、#77、#61、#67、#119、#108、#103、#104）：
+  - 服务只接受回环地址的 `Host`，并拒绝来自其他站点页面的写请求（防 DNS rebinding 与跨站请求），不通过时返回 403
+  - 模型进程被杀或预热失败后，下次启动会替换掉无法恢复的失败服务，不再一直占着端口
+  - shell 里设了 `UV_PYTHON_PREFERENCE` 时 setup 不再报参数冲突；conda 激活的 shell 里优先用托管 runtime，不再误用继承的 conda 解释器
+  - 16/24 GB NVIDIA 档位如实报告解码器默认半精度，并支持手动关闭（`ACEMUSIC_DECODER_HALF=0`）
+  - Windows 上删除歌曲时等待占用的文件释放后重试约 3 秒
+  - 多张 NVIDIA 卡时按计划选中的 GPU 绑定 worker（`CUDA_VISIBLE_DEVICES` 用 GPU UUID）；Windows Turing 8 GB 默认 staged 生成
 
 ## v0.2.6 — 2026-12-13
 
