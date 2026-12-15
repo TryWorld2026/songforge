@@ -2,6 +2,7 @@
 //! Model parameter validation and Session's computation operations stay in Python.
 mod api;
 mod engine;
+mod guard;
 mod launch;
 mod library;
 mod profile;
@@ -752,6 +753,22 @@ fn serve_once(options: &ArgMatches) -> Result<i32> {
     chosen.report["saved"] = saved["launch"].clone();
     if let Some(log) = std::env::var_os("ACEMUSIC_SERVICE_LOG") {
         chosen.report["log"] = json!(PathBuf::from(log));
+    }
+    // Keep the automatically planned Flash workers on the GPU whose memory budget
+    // we just selected. Do not replace user-supplied device mappings or custom runtimes.
+    if !chosen.report["applied"].is_null()
+        && chosen.report["mode"] != "off"
+        && let Some(uuid) = launch::managed_cuda_visibility(
+            &hardware,
+            given("commands") || given("audio-device") || given("lm-device"),
+            &|name| std::env::var(name).ok(),
+            &acemusic::hardware::nvidia_uuid,
+        )
+    {
+        chosen.report["cuda_visible_devices"] = json!(&uuid);
+        chosen
+            .environment
+            .push(("CUDA_VISIBLE_DEVICES".into(), uuid));
     }
     launch_options["loop-depth"] = json!(loop_depth.to_string());
     eprintln!("{}", launch::summary(&chosen.report));

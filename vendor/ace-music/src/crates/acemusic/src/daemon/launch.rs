@@ -33,6 +33,32 @@ pub struct Launch {
     pub report: Value,
 }
 
+/// Keep the managed CUDA workers on the same physical GPU the launch plan describes.
+/// CUDA's ordinal zero need not be NVML's index zero; a UUID is independent of that order.
+pub fn managed_cuda_visibility(
+    hardware: &Hardware,
+    explicit_device: bool,
+    environment: &dyn Fn(&str) -> Option<String>,
+    uuid: &dyn Fn(u32) -> Option<String>,
+) -> Option<String> {
+    if explicit_device
+        || environment("CUDA_VISIBLE_DEVICES").is_some()
+        || hardware
+            .gpus
+            .iter()
+            .filter(|gpu| gpu.vendor == "nvidia")
+            .count()
+            < 2
+    {
+        return None;
+    }
+    let gpu = hardware.gpu()?;
+    if gpu.vendor != "nvidia" || gpu.driver.is_none() {
+        return None;
+    }
+    uuid(gpu.index)
+}
+
 /// Each depth uses its own cache layout. Resolve the choice before starting workers.
 pub fn core_depth(
     flag: Option<u8>,
@@ -359,8 +385,9 @@ pub fn decide(
         let effective = match environment(variable) {
             Some(value) => value == "1",
             None => {
-                if wanted {
-                    set(variable, "1".into(), &mut launch);
+                // CUDA decodes in FP16 by default. An explicit opt-out needs a zero.
+                if wanted || (field == "decoder_half" && chosen[field] == false) {
+                    set(variable, if wanted { "1" } else { "0" }.into(), &mut launch);
                 }
                 wanted
             }
@@ -640,6 +667,67 @@ mod tests {
         flags.explicit_drafter = true;
         assert_eq!(argument(&launch(&flags, json!({})), "--drafter"), None);
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn managed_cuda_workers_follow_the_planned_gpu_by_uuid() {
+        let mut hardware = computer(16, Family::Blackwell);
+        hardware.gpus[0].index = 3;
+        hardware.gpus[0].driver = Some("610.47".into());
+        let mut second = hardware.gpus[0].clone();
+        second.index = 0;
+        second.total_bytes = 8 << 30;
+        hardware.gpus.push(second);
+        let uuid = |index| {
+            assert_eq!(index, 3);
+            Some("GPU-selected".into())
+        };
+        assert_eq!(
+            managed_cuda_visibility(&hardware, false, &|_| None, &uuid).as_deref(),
+            Some("GPU-selected")
+        );
+        let never = |_| panic!("must not probe when selection is explicit or unnecessary");
+        assert!(managed_cuda_visibility(&hardware, true, &|_| None, &never).is_none());
+        for mask in ["", "0", "GPU-user"] {
+            assert!(
+                managed_cuda_visibility(
+                    &hardware,
+                    false,
+                    &|name| (name == "CUDA_VISIBLE_DEVICES").then(|| mask.into()),
+                    &never,
+                )
+                .is_none()
+            );
+        }
+        assert!(managed_cuda_visibility(&hardware, false, &|_| None, &|_| None).is_none());
+        hardware.gpus.pop();
+        assert!(managed_cuda_visibility(&hardware, false, &|_| None, &never).is_none());
+    }
+
+    #[test]
+    fn nvidia_decoder_precision_matches_the_launch_report() {
+        let root = models(&["lm", "lm-int8"]);
+        let key = "ACEMUSIC_DECODER_HALF";
+        for gib in [16, 24] {
+            let decide_for = |saved: Value, override_value: Option<&str>| {
+                decide(
+                    &computer(gib, Family::Ada),
+                    &Flags::default(),
+                    &saved,
+                    &root,
+                    &|name| override_value.filter(|_| name == key).map(str::to_owned),
+                )
+            };
+            let auto = decide_for(json!({}), None);
+            assert_eq!(auto.report["applied"]["decoder_half"], true);
+            let saved = json!({"mode": "manual", "decoder_half": false});
+            let manual = decide_for(saved.clone(), None);
+            assert_eq!(variable(&manual, key), Some("0"));
+            assert_eq!(manual.report["applied"]["decoder_half"], false);
+            let overridden = decide_for(saved, Some("1"));
+            assert_eq!(variable(&overridden, key), None);
+            assert_eq!(overridden.report["applied"]["decoder_half"], true);
+        }
     }
 
     #[test]
